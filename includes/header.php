@@ -62,8 +62,8 @@ if (!empty($activeProker) && isset($pdo) && !empty($_SESSION['user_id'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo e($pageTitle); ?> — Sistem OES</title>
-    <link rel="stylesheet" href="<?php echo e($basePath); ?>assets/css/tailwind.css">
-    <link rel="stylesheet" href="<?php echo e($basePath); ?>assets/css/style.css">
+    <link rel="stylesheet" href="<?php echo e($basePath); ?>assets/css/tailwind.css?v=<?php echo @filemtime(__DIR__ . '/../public/assets/css/tailwind.css') ?: 1; ?>">
+    <link rel="stylesheet" href="<?php echo e($basePath); ?>assets/css/style.css?v=<?php echo @filemtime(__DIR__ . '/../public/assets/css/style.css') ?: 1; ?>">
 </head>
 <body>
 <div class="app-layout">

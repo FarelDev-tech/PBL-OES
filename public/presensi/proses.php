@@ -73,12 +73,13 @@ try {
         $proker     = $prokerModel->getById($prokerId);
         $tanggal    = $_POST['tanggal'] ?? date('Y-m-d');
 
-        if ($proker && !empty($proker['tanggal_mulai']) && !empty($proker['tanggal_selesai'])) {
-            if ($tanggal < $proker['tanggal_mulai'] || $tanggal > $proker['tanggal_selesai']) {
-                setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
-                header('Location: kelola.php?proker_id=' . $prokerId);
-                exit;
-            }
+        if ($proker && (
+            (!empty($proker['tanggal_mulai']) && $tanggal < $proker['tanggal_mulai']) ||
+            (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])
+        )) {
+            setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
+            header('Location: kelola.php?proker_id=' . $prokerId);
+            exit;
         }
 
         $pelaksanaan = in_array($_POST['pelaksanaan'] ?? $_POST['mode_kegiatan'] ?? '', ['Online', 'Offline'], true) ? ($_POST['pelaksanaan'] ?? $_POST['mode_kegiatan']) : 'Offline';
@@ -125,12 +126,13 @@ try {
         }
 
         $tanggal = !empty($_POST['tanggal']) ? $_POST['tanggal'] : null;
-        if (!empty($tanggal) && !empty($proker['tanggal_mulai']) && !empty($proker['tanggal_selesai'])) {
-            if ($tanggal < $proker['tanggal_mulai'] || $tanggal > $proker['tanggal_selesai']) {
-                setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
-                header('Location: kelola.php?proker_id=' . $prokerId);
-                exit;
-            }
+        if (!empty($tanggal) && (
+            (!empty($proker['tanggal_mulai']) && $tanggal < $proker['tanggal_mulai']) ||
+            (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])
+        )) {
+            setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
+            header('Location: kelola.php?proker_id=' . $prokerId);
+            exit;
         }
 
         $pelaksanaan = in_array($_POST['pelaksanaan'] ?? $_POST['mode_kegiatan'] ?? '', ['Online', 'Offline'], true) ? ($_POST['pelaksanaan'] ?? $_POST['mode_kegiatan']) : 'Offline';
