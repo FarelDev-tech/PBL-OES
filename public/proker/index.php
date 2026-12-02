@@ -40,7 +40,7 @@ include __DIR__ . '/../../includes/header.php';
     </div>
     <?php if ($isAdmin): ?>
         <div>
-            <button type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-oes-primary-950 hover:bg-oes-primary-900 text-white text-sm font-medium transition-colors cursor-pointer" onclick="bukaPopup('modal-tambah-proker')">
+            <button type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-oes-primary-950 hover:bg-oes-primary-900 text-white text-sm font-medium transition-colors cursor-pointer" onclick="bukaModalTambahProker()">
                 + Tambah Program Kerja
             </button>
         </div>
@@ -181,11 +181,11 @@ include __DIR__ . '/../../includes/header.php';
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label">Tanggal Mulai *</label>
-                    <input type="date" name="tanggal_mulai" id="tambah-mulai-proker" class="form-control w-full" required>
+                    <input type="date" name="tanggal_mulai" id="tambah-mulai-proker" class="form-control w-full" min="<?php echo date('Y-m-d'); ?>" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Tanggal Selesai *</label>
-                    <input type="date" name="tanggal_selesai" id="tambah-selesai-proker" class="form-control w-full" required>
+                    <input type="date" name="tanggal_selesai" id="tambah-selesai-proker" class="form-control w-full" min="<?php echo date('Y-m-d'); ?>" required>
                 </div>
             </div>
 
@@ -266,9 +266,59 @@ include __DIR__ . '/../../includes/header.php';
 </div>
 
 <script>
+function getTodayLocalYmd() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return year + '-' + month + '-' + day;
+}
+
+function syncMinTanggalMulaiTambah() {
+    const tMulaiEl = document.getElementById('tambah-mulai-proker');
+    const tSelesaiEl = document.getElementById('tambah-selesai-proker');
+    const today = getTodayLocalYmd();
+
+    if (tMulaiEl) {
+        tMulaiEl.min = today;
+        if (tMulaiEl.value && tMulaiEl.value < today) {
+            tMulaiEl.value = today;
+        }
+    }
+
+    if (tSelesaiEl) {
+        const minSelesai = (tMulaiEl && tMulaiEl.value && tMulaiEl.value >= today) ? tMulaiEl.value : today;
+        tSelesaiEl.min = minSelesai;
+        if (tSelesaiEl.value && tSelesaiEl.value < minSelesai) {
+            tSelesaiEl.value = minSelesai;
+        }
+    }
+}
+
+function bukaModalTambahProker() {
+    syncMinTanggalMulaiTambah();
+    bukaPopup('modal-tambah-proker');
+}
+
 function validasiProker(form) {
+    const actionInput = form.querySelector('input[name="action"]');
     const mulai = form.querySelector('input[name="tanggal_mulai"]');
     const selesai = form.querySelector('input[name="tanggal_selesai"]');
+    const today = getTodayLocalYmd();
+
+    if (actionInput && actionInput.value === 'tambah_proker') {
+        if (mulai && mulai.value && mulai.value < today) {
+            alert('Tanggal mulai proker hanya boleh memilih tanggal hari ini (' + today + ') atau setelahnya.');
+            mulai.focus();
+            return false;
+        }
+        if (selesai && selesai.value && selesai.value < today) {
+            alert('Tanggal selesai proker hanya boleh memilih tanggal hari ini (' + today + ') atau setelahnya.');
+            selesai.focus();
+            return false;
+        }
+    }
+
     if (mulai && selesai && mulai.value && selesai.value) {
         if (selesai.value < mulai.value) {
             alert('Tanggal selesai proker tidak boleh lebih awal dari tanggal mulai (' + mulai.value + ').');
@@ -282,10 +332,30 @@ function validasiProker(form) {
 const tMulai = document.getElementById('tambah-mulai-proker');
 const tSelesai = document.getElementById('tambah-selesai-proker');
 if (tMulai && tSelesai) {
+    syncMinTanggalMulaiTambah();
     tMulai.addEventListener('change', function() {
-        tSelesai.min = this.value;
-        if (tSelesai.value && tSelesai.value < this.value) {
-            tSelesai.value = this.value;
+        const today = getTodayLocalYmd();
+        this.min = today;
+        if (this.value && this.value < today) {
+            alert('Tanggal mulai proker hanya boleh memilih tanggal hari ini (' + today + ') atau setelahnya.');
+            this.value = today;
+        }
+        const minSelesai = (this.value && this.value >= today) ? this.value : today;
+        tSelesai.min = minSelesai;
+        if (tSelesai.value && tSelesai.value < minSelesai) {
+            tSelesai.value = minSelesai;
+        }
+    });
+    tSelesai.addEventListener('change', function() {
+        const today = getTodayLocalYmd();
+        const minSelesai = (tMulai.value && tMulai.value >= today) ? tMulai.value : today;
+        this.min = minSelesai;
+        if (this.value && this.value < today) {
+            alert('Tanggal selesai proker hanya boleh memilih tanggal hari ini (' + today + ') atau setelahnya.');
+            this.value = minSelesai;
+        } else if (this.value && this.value < minSelesai) {
+            alert('Tanggal selesai proker tidak boleh lebih awal dari tanggal mulai (' + minSelesai + ').');
+            this.value = minSelesai;
         }
     });
 }
