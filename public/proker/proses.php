@@ -154,8 +154,19 @@ try {
         $namaProker = trim($_POST['nama_proker'] ?? '');
         $mulai      = $_POST['tanggal_mulai'] ?? '';
         $selesai    = $_POST['tanggal_selesai'] ?? '';
+        $hariIni    = date('Y-m-d');
         if ($namaProker === '' || empty($mulai) || empty($selesai)) {
             setFlash('error', 'Harap lengkapi nama serta tanggal mulai dan tanggal selesai program kerja.');
+            header('Location: index.php');
+            exit;
+        }
+        if ($mulai < $hariIni) {
+            setFlash('error', 'Tanggal mulai proker tidak boleh sebelum hari ini (' . formatTanggal($hariIni) . ').');
+            header('Location: index.php');
+            exit;
+        }
+        if ($selesai < $hariIni) {
+            setFlash('error', 'Tanggal selesai proker tidak boleh sebelum hari ini (' . formatTanggal($hariIni) . ').');
             header('Location: index.php');
             exit;
         }
