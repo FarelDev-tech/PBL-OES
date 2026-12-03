@@ -30,7 +30,8 @@ function kembali(string $type, string $pesan, string $url): void
 $prokerModel  = new ProkerModel($pdo);
 $jobdeskModel = new JobdeskModel($pdo);
 
-if (!$prokerModel->getById($idProker)) {
+$proker = $prokerModel->getById($idProker);
+if (!$proker) {
     kembali('error', 'Program kerja tidak ditemukan.', '../proker/index.php');
 }
 
@@ -80,6 +81,15 @@ try {
             $d = DateTime::createFromFormat('Y-m-d', $deadline);
             if (!$d || $d->format('Y-m-d') !== $deadline) {
                 kembali('error', 'Format tenggat waktu tidak valid.', $back);
+            }
+            if ((!empty($proker['tanggal_mulai']) && $deadline < $proker['tanggal_mulai']) ||
+                (!empty($proker['tanggal_selesai']) && $deadline > $proker['tanggal_selesai'])) {
+                kembali(
+                    'error',
+                    'Tenggat waktu jobdesk (' . formatTanggal($deadline) . ') harus berada di dalam rentang tanggal program kerja (' .
+                    formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').',
+                    $back
+                );
             }
         }
 

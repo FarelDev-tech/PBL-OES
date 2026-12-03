@@ -249,7 +249,7 @@ include __DIR__ . '/../../includes/header.php';
                 <?php endforeach; ?>
             </div>
             <?php if (!$isAdmin): ?>
-            <a href="<?php echo e($urlJob($divFilter, $filterJobdesk === 'saya' ? 'semua' : 'saya')); ?>" class="btn btn-sm <?php echo $filterJobdesk === 'saya' ? 'btn-dark' : 'btn-outline'; ?>">Tugas Saya</a>
+            <a href="../jobdesk/kanban.php?proker_id=<?php echo $idProker; ?>" class="btn btn-sm btn-outline">Tugas Saya</a>
             <?php endif; ?>
         </div>
 
@@ -801,7 +801,7 @@ include __DIR__ . '/../../includes/header.php';
                 <h3 class="modal-title" id="jobdesk-modal-judul">Tambah Jobdesk</h3>
                 <button type="button" class="modal-close" onclick="tutupPopup('modal-jobdesk')">&times;</button>
             </div>
-            <form method="post" action="../jobdesk/proses.php">
+            <form method="post" action="../jobdesk/proses.php" novalidate onsubmit="return validasiFormJobdesk(this)">
                 <?php echo csrfField(); ?>
                 <input type="hidden" name="aksi" id="jobdesk-aksi" value="tambah_jobdesk">
                 <input type="hidden" name="id_proker" value="<?php echo $idProker; ?>">
@@ -833,7 +833,15 @@ include __DIR__ . '/../../includes/header.php';
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
                         <div class="form-group" style="margin-bottom: 0;">
                             <label class="form-label">Tenggat Waktu</label>
-                            <input type="date" name="deadline" id="jobdesk-deadline" class="form-control">
+                            <input type="date" name="deadline" id="jobdesk-deadline" class="form-control"
+                                   min="<?php echo htmlspecialchars($proker['tanggal_mulai'] ?? ''); ?>"
+                                   max="<?php echo htmlspecialchars($proker['tanggal_selesai'] ?? ''); ?>">
+                            <?php if (!empty($proker['tanggal_mulai']) && !empty($proker['tanggal_selesai'])): ?>
+                                <div style="font-size: 11px; color: var(--oes-neutral-500); margin-top: 4px;">
+                                    Rentang proker: <strong><?php echo formatTanggal($proker['tanggal_mulai']); ?></strong> s/d <strong><?php echo formatTanggal($proker['tanggal_selesai']); ?></strong>
+                                </div>
+                            <?php endif; ?>
+                            <div id="err-jobdesk-deadline" class="text-xs text-oes-danger-text" style="display:none; margin-top: 4px;"></div>
                         </div>
                         <div class="form-group" style="margin-bottom: 0;">
                             <label class="form-label">Bobot Poin *</label>
@@ -891,19 +899,38 @@ include __DIR__ . '/../../includes/header.php';
 <?php endif; ?>
 
 <script>
-function validasiFormKegiatan(form) {
-    const inputTgl = form.querySelector('input[name="tanggal"]');
-    if (inputTgl && inputTgl.value) {
+function validasiBatasTanggal(inputTgl, label) {
+    if (!inputTgl) return true;
+    inputTgl.style.borderColor = '';
+    const parent = inputTgl.closest('.form-group');
+    let errEl = parent ? parent.querySelector('.err-tanggal-inline') : null;
+    if (!errEl && parent) {
+        errEl = document.createElement('div');
+        errEl.className = 'err-tanggal-inline text-xs text-oes-danger-text';
+        errEl.style.marginTop = '4px';
+        parent.appendChild(errEl);
+    }
+    if (errEl) {
+        errEl.style.display = 'none';
+        errEl.textContent = '';
+    }
+
+    if (inputTgl.value) {
         const val = inputTgl.value;
         const min = inputTgl.min;
         const max = inputTgl.max;
+        let msg = '';
         if (min && val < min) {
-            alert('Tanggal pelaksanaan kegiatan tidak boleh sebelum batas tanggal mulai program kerja (' + min + ').');
-            inputTgl.focus();
-            return false;
+            msg = label + ' tidak boleh sebelum tanggal mulai proker (' + min + ').';
+        } else if (max && val > max) {
+            msg = label + ' tidak boleh melewati tanggal selesai proker (' + max + ').';
         }
-        if (max && val > max) {
-            alert('Tanggal pelaksanaan kegiatan tidak boleh melebihi batas tanggal selesai program kerja (' + max + ').');
+        if (msg) {
+            inputTgl.style.borderColor = 'var(--oes-danger-text)';
+            if (errEl) {
+                errEl.textContent = msg;
+                errEl.style.display = 'block';
+            }
             inputTgl.focus();
             return false;
         }
@@ -911,8 +938,25 @@ function validasiFormKegiatan(form) {
     return true;
 }
 
+function validasiFormKegiatan(form) {
+    return validasiBatasTanggal(form.querySelector('input[name="tanggal"]'), 'Tanggal kegiatan');
+}
+
+function validasiFormJobdesk(form) {
+    if (!validasiBatasTanggal(form.querySelector('input[name="deadline"]'), 'Tenggat jobdesk')) {
+        return false;
+    }
+    return form.reportValidity();
+}
+
 function bukaModalJobdesk(job) {
     const edit = !!job;
+    const dlInput = document.getElementById('jobdesk-deadline');
+    if (dlInput) {
+        dlInput.style.borderColor = '';
+        const errEl = dlInput.closest('.form-group')?.querySelector('.err-tanggal-inline');
+        if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+    }
     document.getElementById('jobdesk-modal-judul').textContent = edit ? 'Edit Jobdesk' : 'Tambah Jobdesk';
     document.getElementById('jobdesk-aksi').value      = edit ? 'edit_jobdesk' : 'tambah_jobdesk';
     document.getElementById('jobdesk-id').value        = edit ? job.id_jobdesk : '';

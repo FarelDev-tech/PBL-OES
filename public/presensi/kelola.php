@@ -140,7 +140,7 @@ include __DIR__ . '/../../includes/header.php';
                                             onclick='bukaModalAturJadwal(<?php echo json_encode([
                                                 "id_kegiatan"      => (int) $k["id_kegiatan"],
                                                 "nama_kegiatan"    => $k["nama_kegiatan"],
-                                                "tanggal"          => $k["tanggal"] ?? date("Y-m-d"),
+                                                "tanggal"          => $k["tanggal"] ?? (!empty($activeProker["tanggal_mulai"]) && date("Y-m-d") < $activeProker["tanggal_mulai"] ? $activeProker["tanggal_mulai"] : (!empty($activeProker["tanggal_selesai"]) && date("Y-m-d") > $activeProker["tanggal_selesai"] ? $activeProker["tanggal_selesai"] : date("Y-m-d"))),
                                                 "jam_mulai"        => !empty($k["jam_mulai"]) ? substr($k["jam_mulai"], 0, 5) : "15:30",
                                                 "jam_selesai"      => !empty($k["jam_selesai"]) ? substr($k["jam_selesai"], 0, 5) : "17:00",
                                                 "pelaksanaan"      => $k["pelaksanaan"] ?? $k["mode_kegiatan"] ?? "Offline",
@@ -311,17 +311,37 @@ include __DIR__ . '/../../includes/header.php';
 <script>
 function validasiFormSesi(form) {
     const inputTgl = form.querySelector('input[name="tanggal"]');
-    if (inputTgl && inputTgl.value) {
+    if (!inputTgl) return true;
+    inputTgl.style.borderColor = '';
+    const parent = inputTgl.closest('.form-group');
+    let errEl = parent ? parent.querySelector('.err-tanggal-inline') : null;
+    if (!errEl && parent) {
+        errEl = document.createElement('div');
+        errEl.className = 'err-tanggal-inline text-xs text-oes-danger-text';
+        errEl.style.marginTop = '4px';
+        parent.appendChild(errEl);
+    }
+    if (errEl) {
+        errEl.style.display = 'none';
+        errEl.textContent = '';
+    }
+
+    if (inputTgl.value) {
         const val = inputTgl.value;
         const min = inputTgl.min;
         const max = inputTgl.max;
+        let msg = '';
         if (min && val < min) {
-            alert('Tanggal pelaksanaan kegiatan tidak boleh sebelum batas tanggal mulai program kerja (' + min + ').');
-            inputTgl.focus();
-            return false;
+            msg = 'Tanggal kegiatan tidak boleh sebelum tanggal mulai program kerja (' + min + ').';
+        } else if (max && val > max) {
+            msg = 'Tanggal kegiatan tidak boleh melewati tanggal selesai program kerja (' + max + ').';
         }
-        if (max && val > max) {
-            alert('Tanggal pelaksanaan kegiatan tidak boleh melebihi batas tanggal selesai program kerja (' + max + ').');
+        if (msg) {
+            inputTgl.style.borderColor = 'var(--oes-danger-text)';
+            if (errEl) {
+                errEl.textContent = msg;
+                errEl.style.display = 'block';
+            }
             inputTgl.focus();
             return false;
         }

@@ -100,6 +100,7 @@ function renderBadge($teks, $tipe = 'auto')
             'Menunggu'            => 'badge-warning',
             'Menunggu Validasi'   => 'badge-warning',
             'Ditolak'             => 'badge-danger',
+            'Revisi'              => 'badge-warning',
             'Belum Presensi'      => 'badge-neutral',
             'Online'              => 'badge-primary',
             'Offline'             => 'badge-neutral',
@@ -112,6 +113,7 @@ function renderBadge($teks, $tipe = 'auto')
             'Anggota'             => 'badge-primary',
             'To Do'               => 'badge-neutral',
             'In Progress'         => 'badge-primary',
+            'Review'              => 'badge-warning',
             'Done'                => 'badge-success',
             'Closed'              => 'badge-dark',
         ];

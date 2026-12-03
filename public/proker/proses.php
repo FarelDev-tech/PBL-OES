@@ -51,12 +51,13 @@ try {
         }
 
         $tanggal = !empty($_POST['tanggal']) ? $_POST['tanggal'] : null;
-        if (!empty($tanggal) && !empty($proker['tanggal_mulai']) && !empty($proker['tanggal_selesai'])) {
-            if ($tanggal < $proker['tanggal_mulai'] || $tanggal > $proker['tanggal_selesai']) {
-                setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
-                header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
-                exit;
-            }
+        if (!empty($tanggal) && (
+            (!empty($proker['tanggal_mulai']) && $tanggal < $proker['tanggal_mulai']) ||
+            (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])
+        )) {
+            setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+            exit;
         }
 
         $prokerModel->createKegiatan([
@@ -106,12 +107,11 @@ try {
             exit;
         }
 
-        if (!empty($proker['tanggal_mulai']) && !empty($proker['tanggal_selesai'])) {
-            if ($tanggal < $proker['tanggal_mulai'] || $tanggal > $proker['tanggal_selesai']) {
-                setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
-                header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
-                exit;
-            }
+        if ((!empty($proker['tanggal_mulai']) && $tanggal < $proker['tanggal_mulai']) ||
+            (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])) {
+            setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+            exit;
         }
 
         $prokerModel->updateDetailKegiatan($idKegiatan, [
