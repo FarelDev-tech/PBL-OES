@@ -22,6 +22,22 @@ $action   = $_POST['action'] ?? $_POST['aksi'] ?? '';
 $idProker = (int) ($_POST['id_proker'] ?? 0);
 $prokerModel = new ProkerModel($pdo);
 
+// Cegah penambahan/perubahan isi proker jika status proker sudah Selesai atau Nonaktif
+$aksiKontenProker = [
+    'tambah_kegiatan', 'update_jadwal_kegiatan', 'atur_pelaksanaan', 'hapus_kegiatan',
+    'tambah_divisi', 'hapus_divisi', 'atur_koordinator_divisi',
+    'tambah_panitia', 'ubah_panitia', 'atur_jabatan', 'hapus_panitia', 'keluarkan_panitia',
+];
+if ($idProker > 0 && in_array($action, $aksiKontenProker, true)) {
+    $cekProkerStatus = $prokerModel->getById($idProker);
+    if ($cekProkerStatus && in_array($cekProkerStatus['status_proker'] ?? '', ['Selesai', 'Nonaktif'], true)) {
+        setFlash('error', 'Program kerja sudah berstatus ' . $cekProkerStatus['status_proker'] . '. Data hanya dapat dilihat.');
+        $tabRedirect = in_array($action, ['tambah_kegiatan', 'update_jadwal_kegiatan', 'atur_pelaksanaan', 'hapus_kegiatan'], true) ? 'kegiatan' : 'panitia';
+        header('Location: detail.php?id=' . $idProker . '&tab=' . $tabRedirect);
+        exit;
+    }
+}
+
 try {
     if ($action === 'tambah_kegiatan') {
         $panitiaUser  = $prokerModel->getPanitiaUser($currentUserId, $idProker);
@@ -126,14 +142,9 @@ try {
         header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
         exit;
     } elseif ($action === 'hapus_kegiatan') {
-        $idKegiatan   = (int) ($_POST['id_kegiatan'] ?? 0);
-        $panitiaUser  = $prokerModel->getPanitiaUser($currentUserId, $idProker);
-        $isKoorProker = ($panitiaUser && $panitiaUser['jabatan'] === 'Koordinator');
-        $detailKeg    = $prokerModel->getDetailKegiatan($idKegiatan);
-
-        $canHapus = $isAdmin || ($isKoorProker && $detailKeg && (empty($detailKeg['id_divisi']) || (int) ($detailKeg['id_divisi'] ?? 0) === (int) ($panitiaUser['id_divisi'] ?? 0)));
-        if (!$canHapus) {
-            setFlash('error', 'Akses ditolak untuk menghapus kegiatan ini.');
+        $idKegiatan = (int) ($_POST['id_kegiatan'] ?? 0);
+        if (!$isAdmin) {
+            setFlash('error', 'Akses ditolak. Hanya Administrator yang dapat menghapus kegiatan.');
             header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
             exit;
         }
@@ -197,13 +208,24 @@ try {
             'tanggal_selesai' => $selesai,
             'status_proker'   => $_POST['status_proker'] ?? 'Berjalan',
         ]);
+        try { $pdo->exec("REFRESH MATERIALIZED VIEW mv_dashboard_summary"); } catch (Throwable $e) {}
         setFlash('success', 'Informasi program kerja berhasil diperbarui.');
         header('Location: index.php');
         exit;
-    } elseif ($action === 'hapus_proker') {
-        $prokerModel->delete($idProker);
-        setFlash('success', 'Program kerja berhasil dihapus.');
+    } elseif ($action === 'nonaktifkan_proker' || $action === 'hapus_proker') {
+        $prokerModel->setStatus($idProker, 'Nonaktif');
+        try { $pdo->exec("REFRESH MATERIALIZED VIEW mv_dashboard_summary"); } catch (Throwable $e) {}
+        setFlash('success', 'Program kerja berhasil dinonaktifkan dan dipindahkan ke Arsip.');
         header('Location: index.php');
+        exit;
+    } elseif ($action === 'aktifkan_proker') {
+        $statusBaru = in_array($_POST['status_proker'] ?? '', ['Berjalan', 'Perencanaan', 'Selesai'], true)
+            ? $_POST['status_proker']
+            : 'Berjalan';
+        $prokerModel->setStatus($idProker, $statusBaru);
+        try { $pdo->exec("REFRESH MATERIALIZED VIEW mv_dashboard_summary"); } catch (Throwable $e) {}
+        setFlash('success', 'Program kerja berhasil diaktifkan kembali.');
+        header('Location: index.php?view=arsip');
         exit;
     } elseif ($action === 'tambah_divisi') {
         $namaDiv = trim($_POST['nama_divisi'] ?? '');

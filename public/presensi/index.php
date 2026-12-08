@@ -88,9 +88,11 @@ include __DIR__ . '/../../includes/header.php';
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <?php foreach ($daftarKegiatan as $k): ?>
             <?php
-            $statusKartu = $k['status_kartu'];
+            $statusKartu     = $k['status_kartu'];
             $belumDilengkapi = ($k['status_detail'] === 'Belum Dilengkapi');
-            $bisaPresensi = (!$belumDilengkapi && $k['status_sesi'] === 'Dibuka' && in_array($statusKartu, ['Belum Presensi', 'Ditolak'], true));
+            $cekWaktu        = $presensiModel->cekWaktuPresensi($k);
+            $bolehJadwal     = $cekWaktu['bisa'] || ($statusKartu === 'Ditolak' && ($cekWaktu['status'] ?? '') === 'berakhir' && ($k['status_sesi'] ?? '') === 'Dibuka');
+            $bisaPresensi    = ($bolehJadwal && in_array($statusKartu, ['Belum Presensi', 'Ditolak'], true));
             ?>
             <div class="bg-white border border-oes-neutral-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between gap-4">
                 <div>
@@ -185,7 +187,9 @@ include __DIR__ . '/../../includes/header.php';
                             <?php echo $statusKartu === 'Ditolak' ? 'Ambil Ulang Selfie Presensi' : 'Ambil Selfie Presensi Sekarang'; ?>
                         </button>
                     <?php else: ?>
-                        <button type="button" class="btn btn-disabled btn-block" disabled>Sesi Presensi Ditutup</button>
+                        <button type="button" class="btn btn-disabled btn-block" disabled>
+                            <?php echo e($cekWaktu['alasan'] ?: 'Sesi Presensi Ditutup'); ?>
+                        </button>
                     <?php endif; ?>
                 </div>
             </div>

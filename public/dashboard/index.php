@@ -56,8 +56,10 @@ include __DIR__ . '/../../includes/header.php';
 </div>
 <?php endif; ?>
 
+<?php $isSuperAdmin = ($currentRole === 'super_admin'); ?>
 <!-- Kartu statistik ringkas -->
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+<div class="grid grid-cols-1 <?php echo $isSuperAdmin ? 'md:grid-cols-2' : 'md:grid-cols-3'; ?> gap-6 mb-8">
+    <?php if (!$isSuperAdmin): ?>
     <div class="bg-white border border-oes-neutral-200 rounded-oes-lg p-6 shadow-sm">
         <span class="text-xs font-semibold text-oes-neutral-500 uppercase tracking-wider">Total Poin Anda</span>
         <div class="flex items-baseline gap-2 mt-3">
@@ -65,6 +67,7 @@ include __DIR__ . '/../../includes/header.php';
             <span class="text-sm font-medium text-oes-neutral-500">poin</span>
         </div>
     </div>
+    <?php endif; ?>
 
     <div class="bg-white border border-oes-neutral-200 rounded-oes-lg p-6 shadow-sm">
         <span class="text-xs font-semibold text-oes-neutral-500 uppercase tracking-wider">Kegiatan Dihadiri (Disetujui)</span>

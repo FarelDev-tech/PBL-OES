@@ -34,6 +34,9 @@ $proker = $prokerModel->getById($idProker);
 if (!$proker) {
     kembali('error', 'Program kerja tidak ditemukan.', '../proker/index.php');
 }
+if (in_array($proker['status_proker'] ?? '', ['Selesai', 'Nonaktif'], true)) {
+    kembali('error', 'Program kerja sudah berstatus ' . $proker['status_proker'] . '. Jobdesk hanya dapat dilihat.', $back);
+}
 
 $panitiaUser  = $prokerModel->getPanitiaUser($currentUserId, $idProker);
 $isKoor       = (!$isAdmin && $panitiaUser && $panitiaUser['jabatan'] === 'Koordinator');

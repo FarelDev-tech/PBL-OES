@@ -19,12 +19,20 @@ $presensiModel = new PresensiModel($pdo);
 $isAdmin           = isAdminRole($activeRole);
 $countPresensiWait = $presensiModel->getAntreanCount($activeRole, $currentUserId);
 
+$viewMode     = ($_GET['view'] ?? '') === 'arsip' ? 'arsip' : 'aktif';
 $statusFilter = $_GET['status'] ?? '';
-$daftarProker = $prokerModel->getAll($statusFilter);
+if ($statusFilter === 'Nonaktif') {
+    $viewMode = 'arsip';
+    $statusFilter = '';
+}
+$daftarProker = $prokerModel->getAll($statusFilter, false);
+$countAktif   = count($prokerModel->getAll('', false));
+$arsipGrouped = $prokerModel->getArsipGroupedByPeriode();
+$countArsip   = $prokerModel->countArsip();
 
 $prokerUserMap = [];
 if (!$isAdmin) {
-    $listProkerUser = $prokerModel->getProkerByUser($currentUserId);
+    $listProkerUser = $prokerModel->getProkerByUser($currentUserId, 'ALL');
     foreach ($listProkerUser as $pu) {
         $prokerUserMap[(int) $pu['id_proker']] = $pu;
     }
@@ -47,9 +55,91 @@ include __DIR__ . '/../../includes/header.php';
     <?php endif; ?>
 </div>
 
+<div class="oes-tabs" style="margin-bottom: 20px;">
+    <a href="index.php" class="oes-tab <?php echo $viewMode === 'aktif' ? 'active' : ''; ?>">
+        Proker Aktif (<?php echo $countAktif; ?>)
+    </a>
+    <a href="index.php?view=arsip" class="oes-tab <?php echo $viewMode === 'arsip' ? 'active' : ''; ?>">
+        Arsip Nonaktif (<?php echo $countArsip; ?>)
+    </a>
+</div>
+
+<?php if ($viewMode === 'arsip'): ?>
+    <?php if (empty($arsipGrouped)): ?>
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+            </div>
+            <div class="empty-state-title">Arsip Masih Kosong</div>
+            <div class="empty-state-desc">Program kerja yang dinonaktifkan akan tampil di sini, dikelompokkan berdasarkan periode kepengurusan.</div>
+        </div>
+    <?php else: ?>
+        <?php foreach ($arsipGrouped as $periodeLabel => $itemsPeriode): ?>
+            <div class="bg-white border border-oes-neutral-200 rounded-2xl shadow-xs overflow-hidden mb-5">
+                <div class="bg-oes-canvas-50 border-b border-oes-neutral-200 px-5 py-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-sm font-bold text-oes-neutral-900">Periode <?php echo e($periodeLabel); ?></span>
+                    </div>
+                    <span class="oes-badge badge-neutral"><?php echo count($itemsPeriode); ?> Proker</span>
+                </div>
+
+                <div class="divide-y divide-oes-neutral-200">
+                    <?php foreach ($itemsPeriode as $pk): ?>
+                        <?php
+                        $idPk = (int) $pk['id_proker'];
+                        $infoKepanitiaan = $prokerUserMap[$idPk] ?? null;
+                        ?>
+                        <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 hover:bg-oes-canvas-50 transition-colors">
+                            <div style="min-width: 240px; flex: 1;">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-sm font-semibold text-oes-neutral-900"><?php echo e($pk['nama_proker']); ?></span>
+                                    <?php echo renderBadge('Nonaktif'); ?>
+                                    <?php if ($infoKepanitiaan): ?>
+                                        <span class="oes-badge <?php echo $infoKepanitiaan['jabatan'] === 'Koordinator' ? 'badge-dark' : 'badge-primary'; ?>">
+                                            <?php echo e($infoKepanitiaan['jabatan']); ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
+                                <?php if (!empty($pk['deskripsi'])): ?>
+                                    <div class="text-xs text-oes-neutral-500 mt-0.5 truncate" style="max-width: 520px;"><?php echo e($pk['deskripsi']); ?></div>
+                                <?php endif; ?>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-4 text-xs text-oes-neutral-600">
+                                <span>📅 <?php echo formatTanggal($pk['tanggal_mulai']); ?> – <?php echo formatTanggal($pk['tanggal_selesai']); ?></span>
+                                <span>•</span>
+                                <span><?php echo (int) $pk['total_kegiatan']; ?> Kegiatan &middot; <?php echo (int) $pk['total_panitia']; ?> Panitia</span>
+                            </div>
+
+                            <div class="inline-flex items-center gap-2">
+                                <a href="detail.php?id=<?php echo $idPk; ?>" class="btn btn-outline btn-sm">
+                                    Lihat Histori
+                                </a>
+                                <?php if ($isAdmin): ?>
+                                    <button type="button" class="btn btn-primary btn-sm"
+                                            onclick="bukaPopupKonfirmasi({
+                                                judul: 'Aktifkan Kembali Proker?',
+                                                deskripsi: 'Program kerja <?php echo e(addslashes($pk['nama_proker'])); ?> akan dikembalikan ke daftar Proker Aktif dengan status Berjalan.',
+                                                action: 'proses.php',
+                                                fields: { action: 'aktifkan_proker', id_proker: <?php echo $idPk; ?>, status_proker: 'Berjalan' },
+                                                teksTombol: 'Ya, Aktifkan',
+                                                berbahaya: false
+                                            })">
+                                        Aktifkan
+                                    </button>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    <?php endif; ?>
+
+<?php else: ?>
 <form method="get" action="" class="flex flex-wrap items-center gap-3 mb-5">
     <select name="status" class="form-select" onchange="this.form.submit()">
-        <option value="">Semua Status Proker</option>
+        <option value="">Semua Proker Aktif</option>
         <option value="Berjalan" <?php echo $statusFilter === 'Berjalan' ? 'selected' : ''; ?>>Berjalan</option>
         <option value="Perencanaan" <?php echo $statusFilter === 'Perencanaan' ? 'selected' : ''; ?>>Perencanaan</option>
         <option value="Selesai" <?php echo $statusFilter === 'Selesai' ? 'selected' : ''; ?>>Selesai</option>
@@ -62,7 +152,7 @@ include __DIR__ . '/../../includes/header.php';
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </div>
         <div class="empty-state-title">Belum Ada Program Kerja</div>
-        <div class="empty-state-desc">Tidak ada program kerja yang tercatat untuk filter ini.</div>
+        <div class="empty-state-desc">Tidak ada program kerja aktif yang tercatat untuk filter ini.</div>
     </div>
 <?php else: ?>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -128,16 +218,17 @@ include __DIR__ . '/../../includes/header.php';
                                     ], JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'>
                                 Edit
                             </button>
-                            <button type="button" class="btn btn-danger-outline btn-sm"
+                            <button type="button" class="btn btn-outline btn-sm"
+                                    style="background-color: var(--oes-warning-bg); color: var(--oes-warning-text); border-color: var(--oes-warning-border);"
                                     onclick="bukaPopupKonfirmasi({
-                                        judul: 'Hapus Program Kerja?',
-                                        deskripsi: 'Menghapus proker <?php echo e(addslashes($pk['nama_proker'])); ?> juga akan menghapus seluruh divisi, sesi kegiatan, dan kepanitiaan di dalamnya.',
+                                        judul: 'Nonaktifkan Program Kerja?',
+                                        deskripsi: 'Proker <?php echo e(addslashes($pk['nama_proker'])); ?> akan dipindahkan ke Arsip Nonaktif. Seluruh histori kegiatan, presensi, jobdesk, dan poin tetap tersimpan.',
                                         action: 'proses.php',
-                                        fields: { action: 'hapus_proker', id_proker: <?php echo $idPk; ?> },
-                                        teksTombol: 'Ya, Hapus Proker',
-                                        berbahaya: true
+                                        fields: { action: 'nonaktifkan_proker', id_proker: <?php echo $idPk; ?> },
+                                        teksTombol: 'Ya, Nonaktifkan',
+                                        berbahaya: false
                                     })">
-                                Hapus
+                                Nonaktifkan
                             </button>
                         </div>
                     <?php endif; ?>
@@ -145,6 +236,7 @@ include __DIR__ . '/../../includes/header.php';
             </div>
         <?php endforeach; ?>
     </div>
+<?php endif; ?>
 <?php endif; ?>
 
 <?php if ($isAdmin): ?>
@@ -254,6 +346,7 @@ include __DIR__ . '/../../includes/header.php';
                     <option value="Berjalan">Berjalan</option>
                     <option value="Perencanaan">Perencanaan</option>
                     <option value="Selesai">Selesai</option>
+                    <option value="Nonaktif">Nonaktif (Arsip)</option>
                 </select>
             </div>
 
