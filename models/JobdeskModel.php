@@ -533,28 +533,106 @@ class JobdeskModel
         return 0;
     }
 
-    // Validasi jobdesk: update status_validasi, catatan_validasi, & status_kanban
+    // Validasi jobdesk: update status, simpan/hapus riwayat_poin secara atomik, & refresh dashboard summary
     public function validasiJobdesk(int $idJobdesk, string $status, ?string $catatan, int $idValidator): bool
     {
         $statusKanban = ($status === 'Disetujui') ? 'Done' : 'In Progress';
-        $sql = "UPDATE jobdesk
-                SET status_validasi  = :status,
-                    catatan_validasi = :catatan,
-                    divalidasi_oleh  = :validator,
-                    status_kanban    = :kanban,";
-        if ($status === 'Disetujui') {
-            $sql .= " persentase = 100,";
-        }
-        $sql .= " updated_at = CURRENT_TIMESTAMP
-                WHERE id_jobdesk = :id";
 
-        $stmt = $this->conn->prepare($sql);
-        return $stmt->execute([
-            'status'    => $status,
-            'catatan'   => $catatan,
-            'validator' => $idValidator,
-            'kanban'    => $statusKanban,
-            'id'        => $idJobdesk,
-        ]);
+        $this->conn->beginTransaction();
+        try {
+            $stmtLock = $this->conn->prepare(
+                "SELECT id_proker, id_divisi, judul, bobot_poin
+                 FROM jobdesk
+                 WHERE id_jobdesk = :id
+                 FOR UPDATE"
+            );
+            $stmtLock->execute(['id' => $idJobdesk]);
+            $job = $stmtLock->fetch();
+            if (!$job) {
+                $this->conn->rollBack();
+                return false;
+            }
+
+            $sql = "UPDATE jobdesk
+                    SET status_validasi  = :status,
+                        catatan_validasi = :catatan,
+                        divalidasi_oleh  = :validator,
+                        status_kanban    = :kanban,";
+            if ($status === 'Disetujui') {
+                $sql .= " persentase = 100,";
+            }
+            $sql .= " updated_at = CURRENT_TIMESTAMP
+                    WHERE id_jobdesk = :id";
+
+            $this->conn->prepare($sql)->execute([
+                'status'    => $status,
+                'catatan'   => $catatan,
+                'validator' => $idValidator,
+                'kanban'    => $statusKanban,
+                'id'        => $idJobdesk,
+            ]);
+
+            // Bersihkan poin jobdesk lama terlebih dahulu agar tidak terjadi duplikasi saat tinjau ulang / revisi
+            $this->conn->prepare("DELETE FROM riwayat_poin WHERE id_jobdesk = :id")
+                ->execute(['id' => $idJobdesk]);
+
+            $bobotPoin = (int) ($job['bobot_poin'] ?? 0);
+            if ($status === 'Disetujui' && $bobotPoin > 0) {
+                $stmtPenerima = $this->conn->prepare(
+                    "SELECT id_user FROM jobdesk_anggota WHERE id_jobdesk = :id"
+                );
+                $stmtPenerima->execute(['id' => $idJobdesk]);
+                $penerimaIds = array_map('intval', $stmtPenerima->fetchAll(PDO::FETCH_COLUMN));
+
+                // Jika belum ada penerima eksplisit di jobdesk_anggota, poin diberikan ke Koordinator divisi terkait
+                if (empty($penerimaIds) && !empty($job['id_divisi'])) {
+                    $stmtKoor = $this->conn->prepare(
+                        "SELECT id_user FROM panitia_proker
+                         WHERE id_proker = :p AND id_divisi = :d AND jabatan = 'Koordinator'"
+                    );
+                    $stmtKoor->execute([
+                        'p' => (int) $job['id_proker'],
+                        'd' => (int) $job['id_divisi'],
+                    ]);
+                    $penerimaIds = array_map('intval', $stmtKoor->fetchAll(PDO::FETCH_COLUMN));
+                }
+
+                $penerimaIds = array_values(array_unique(array_filter($penerimaIds)));
+                if (!empty($penerimaIds)) {
+                    $insPoin = $this->conn->prepare(
+                        "INSERT INTO riwayat_poin
+                            (id_user, id_proker, id_jobdesk, sumber, kegiatan_atau_task, keterangan, poin, tanggal)
+                         VALUES
+                            (:u, :p, :j, 'Jobdesk', :task, :ket, :poin, CURRENT_DATE)"
+                    );
+                    $judul = (string) ($job['judul'] ?? 'Jobdesk');
+                    foreach ($penerimaIds as $uid) {
+                        $insPoin->execute([
+                            'u'    => $uid,
+                            'p'    => (int) $job['id_proker'],
+                            'j'    => $idJobdesk,
+                            'task' => $judul,
+                            'ket'  => 'Penyelesaian jobdesk ' . $judul,
+                            'poin' => $bobotPoin,
+                        ]);
+                    }
+                }
+            }
+
+            $this->conn->commit();
+        } catch (Throwable $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            throw $e;
+        }
+
+        try {
+            $this->conn->exec("REFRESH MATERIALIZED VIEW mv_dashboard_summary");
+        } catch (Throwable $e) {
+            // Abaikan jika materialized view belum tersedia
+        }
+
+        return true;
     }
 }

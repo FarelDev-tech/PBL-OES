@@ -28,9 +28,10 @@ $activeMenu    = 'proker';
 $activeProker  = $proker;
 $_SESSION['active_proker_id'] = $idProker;
 
-$activeRole    = $_SESSION['role'] ?? 'anggota';
-$currentUserId = (int) ($_SESSION['user_id'] ?? 0);
-$isAdmin       = isAdminRole($activeRole);
+$activeRole       = $_SESSION['role'] ?? 'anggota';
+$currentUserId    = (int) ($_SESSION['user_id'] ?? 0);
+$isAdmin          = isAdminRole($activeRole);
+$isProkerReadOnly = in_array($proker['status_proker'] ?? '', ['Selesai', 'Nonaktif'], true);
 
 $panitiaUser    = $prokerModel->getPanitiaUser($currentUserId, $idProker);
 $isKoorProker   = ($panitiaUser && $panitiaUser['jabatan'] === 'Koordinator');
@@ -82,6 +83,15 @@ include __DIR__ . '/../../includes/header.php';
             <?php endif; ?>
         </div>
     </div>
+    <?php if ($isProkerReadOnly): ?>
+        <div class="alert-box-neutral" style="margin-top: 14px; font-size: 12px; background-color: var(--oes-warning-bg); color: var(--oes-warning-text); border: 1px solid var(--oes-warning-border);">
+            <?php if (($proker['status_proker'] ?? '') === 'Nonaktif'): ?>
+                Program kerja ini berstatus <strong>Nonaktif (Arsip Histori)</strong>. Seluruh data hanya dapat dilihat (mode baca saja).
+            <?php else: ?>
+                Program kerja ini sudah berstatus <strong>Selesai</strong>. Seluruh data kegiatan, kepanitiaan, dan jobdesk bersifat baca saja (tidak dapat ditambah atau diubah).
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 </div>
 
 <div class="oes-tabs" style="margin-bottom: 20px;">
@@ -112,7 +122,7 @@ include __DIR__ . '/../../includes/header.php';
                     <?php endif; ?>
                 </div>
             </div>
-            <?php if ($isAdmin || $isKoorProker): ?>
+            <?php if (!$isProkerReadOnly && ($isAdmin || $isKoorProker)): ?>
             <button type="button" class="btn btn-primary btn-sm" onclick="bukaPopup('modal-tambah-kegiatan')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Tambah Kegiatan
@@ -139,7 +149,7 @@ include __DIR__ . '/../../includes/header.php';
                             <th>Tempat / Tautan</th>
                             <th>Bobot Poin</th>
                             <th>Hadir Disetujui</th>
-                            <?php if ($isAdmin || $isKoorProker): ?>
+                            <?php if (!$isProkerReadOnly && ($isAdmin || $isKoorProker)): ?>
                             <th style="text-align: right;">Aksi</th>
                             <?php endif; ?>
                         </tr>
@@ -174,7 +184,7 @@ include __DIR__ . '/../../includes/header.php';
                                 <td style="font-size: 13px; color: var(--oes-neutral-700);">
                                     <?php echo (int) ($keg['total_hadir'] ?? 0); ?> orang
                                 </td>
-                                <?php if ($isAdmin || $isKoorProker): ?>
+                                <?php if (!$isProkerReadOnly && ($isAdmin || $isKoorProker)): ?>
                                 <?php
                                 $canKelolaKeg = $isAdmin || ($isKoorProker && (empty($keg['id_divisi']) || (int) ($keg['id_divisi'] ?? 0) === $idDivisiKoor));
                                 ?>
@@ -193,10 +203,12 @@ include __DIR__ . '/../../includes/header.php';
                                                     ], JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'>
                                                 <?php echo ($keg['status_detail'] === 'Belum Dilengkapi') ? 'Atur Pelaksanaan' : 'Ubah'; ?>
                                             </button>
+                                            <?php if ($isAdmin): ?>
                                             <button type="button" class="btn btn-danger-outline btn-sm"
                                                     onclick="konfirmasiHapusKegiatan(<?php echo (int) $keg['id_kegiatan']; ?>, <?php echo htmlspecialchars(json_encode($keg['nama_kegiatan']), ENT_QUOTES, 'UTF-8'); ?>)">
                                                 Hapus
                                             </button>
+                                            <?php endif; ?>
                                         </div>
                                     <?php else: ?>
                                         <span style="color: var(--oes-neutral-400); font-size: 12px;">-</span>
@@ -231,7 +243,7 @@ include __DIR__ . '/../../includes/header.php';
                     <?php endif; ?>
                 </div>
             </div>
-            <?php if ($isAdmin): ?>
+            <?php if (!$isProkerReadOnly && $isAdmin): ?>
             <button type="button" class="btn btn-primary btn-sm" onclick="bukaModalJobdesk(null)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Tambah Jobdesk
@@ -279,7 +291,7 @@ include __DIR__ . '/../../includes/header.php';
                             <th>Tenggat</th>
                             <th>Bobot Poin</th>
                             <th>Status</th>
-                            <?php if ($isAdmin || $koorJob): ?>
+                            <?php if (!$isProkerReadOnly && ($isAdmin || $koorJob)): ?>
                             <th style="text-align: right;">Aksi</th>
                             <?php endif; ?>
                         </tr>
@@ -326,7 +338,7 @@ include __DIR__ . '/../../includes/header.php';
                                 </td>
                                 <td style="font-weight: 700; color: var(--oes-primary-800);">+<?php echo (int) $job['bobot_poin']; ?> poin</td>
                                 <td><?php echo renderBadge($job['status_kanban']); ?></td>
-                                <?php if ($isAdmin || $koorJob): ?>
+                                <?php if (!$isProkerReadOnly && ($isAdmin || $koorJob)): ?>
                                 <td style="text-align: right;">
                                     <?php if ($closed): ?>
                                         <span style="color: var(--oes-neutral-400); font-size: 12px;">-</span>
@@ -360,7 +372,7 @@ include __DIR__ . '/../../includes/header.php';
                 <h2 class="section-title">Daftar Divisi Proker</h2>
                 <div style="font-size: 12px; color: var(--oes-neutral-500);">Divisi yang tersedia dalam susunan panitia proker ini.</div>
             </div>
-            <?php if ($isAdmin): ?>
+            <?php if (!$isProkerReadOnly && $isAdmin): ?>
             <button type="button" class="btn btn-outline btn-sm" onclick="bukaPopup('modal-tambah-divisi')">
                 + Tambah Divisi
             </button>
@@ -374,7 +386,7 @@ include __DIR__ . '/../../includes/header.php';
                 <?php foreach ($daftarDivisi as $d): ?>
                     <span class="oes-badge badge-outline" style="padding: 6px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 8px; border-radius: 9999px;">
                         <span><?php echo e($d['nama_divisi']); ?></span>
-                        <?php if ($isAdmin): ?>
+                        <?php if (!$isProkerReadOnly && $isAdmin): ?>
                         <button type="button"
                                 onclick="konfirmasiHapusDivisi(<?php echo (int) $d['id_divisi']; ?>, <?php echo htmlspecialchars(json_encode($d['nama_divisi']), ENT_QUOTES, 'UTF-8'); ?>)"
                                 title="Hapus divisi"
@@ -394,7 +406,7 @@ include __DIR__ . '/../../includes/header.php';
                 <h2 class="section-title">Susunan Panitia Proker</h2>
                 <div style="font-size: 12px; color: var(--oes-neutral-500);">Daftar Koordinator dan Anggota divisi pada proker ini.</div>
             </div>
-            <?php if ($isAdmin): ?>
+            <?php if (!$isProkerReadOnly && $isAdmin): ?>
             <button type="button" class="btn btn-primary btn-sm" onclick="bukaPopup('modal-tambah-panitia')">
                 + Tambah ke Kepanitiaan
             </button>
@@ -405,7 +417,7 @@ include __DIR__ . '/../../includes/header.php';
             <div class="empty-state" style="border: none; padding: 48px 20px; text-align: center;">
                 <div class="empty-state-title" style="font-weight: 600; font-size: 15px; color: var(--oes-neutral-800); margin-bottom: 4px;">Belum Ada Panitia</div>
                 <div class="empty-state-desc" style="font-size: 13px; color: var(--oes-neutral-500);">
-                    <?php echo $isAdmin ? 'Klik "+ Tambah ke Kepanitiaan" untuk menempatkan anggota dan koordinator.' : 'Belum ada panitia yang terdaftar.'; ?>
+                    <?php echo (!$isProkerReadOnly && $isAdmin) ? 'Klik "+ Tambah ke Kepanitiaan" untuk menempatkan anggota dan koordinator.' : 'Belum ada panitia yang terdaftar.'; ?>
                 </div>
             </div>
         <?php else: ?>
@@ -417,7 +429,7 @@ include __DIR__ . '/../../includes/header.php';
                             <th>NIM</th>
                             <th>Divisi</th>
                             <th>Jabatan di Proker</th>
-                            <?php if ($isAdmin): ?>
+                            <?php if (!$isProkerReadOnly && $isAdmin): ?>
                             <th style="text-align: right;">Aksi</th>
                             <?php endif; ?>
                         </tr>
@@ -443,7 +455,7 @@ include __DIR__ . '/../../includes/header.php';
                                         <span class="oes-badge badge-neutral">Anggota</span>
                                     <?php endif; ?>
                                 </td>
-                                <?php if ($isAdmin): ?>
+                                <?php if (!$isProkerReadOnly && $isAdmin): ?>
                                 <td style="text-align: right;">
                                     <div class="table-actions" style="justify-content: flex-end;">
                                         <button type="button" class="btn btn-outline btn-sm" onclick='bukaModalAturJabatan(<?php echo $jsonPan; ?>)'>
@@ -472,7 +484,7 @@ include __DIR__ . '/../../includes/header.php';
                 <h3 class="modal-title">Tambah Kegiatan Proker</h3>
                 <button type="button" class="modal-close" onclick="tutupPopup('modal-tambah-kegiatan')">&times;</button>
             </div>
-            <form method="post" action="proses.php" onsubmit="return validasiFormKegiatan(this)">
+            <form method="post" action="proses.php" novalidate onsubmit="return validasiFormKegiatan(this)">
                 <?php echo csrfField(); ?>
                 <input type="hidden" name="aksi" value="tambah_kegiatan">
                 <input type="hidden" name="id_proker" value="<?php echo $idProker; ?>">
@@ -565,7 +577,7 @@ include __DIR__ . '/../../includes/header.php';
                 <h3 class="modal-title">Atur Pelaksanaan Kegiatan</h3>
                 <button type="button" class="modal-close" onclick="tutupPopup('modal-atur-pelaksanaan')">&times;</button>
             </div>
-            <form method="post" action="proses.php" onsubmit="return validasiFormKegiatan(this)">
+            <form method="post" action="proses.php" novalidate onsubmit="return validasiFormKegiatan(this)">
                 <?php echo csrfField(); ?>
                 <input type="hidden" name="aksi" value="update_jadwal_kegiatan">
                 <input type="hidden" name="id_proker" value="<?php echo $idProker; ?>">
@@ -889,7 +901,7 @@ include __DIR__ . '/../../includes/header.php';
     </form>
 <?php endif; ?>
 
-<?php if ($isAdmin || $isKoorProker): ?>
+<?php if ($isAdmin): ?>
     <form method="post" action="proses.php" id="form-hapus-kegiatan" style="display:none;">
         <?php echo csrfField(); ?>
         <input type="hidden" name="aksi" value="hapus_kegiatan">
@@ -938,8 +950,88 @@ function validasiBatasTanggal(inputTgl, label) {
     return true;
 }
 
+function tambahSatuMenit(hhmm) {
+    if (!hhmm || !/^\d{2}:\d{2}/.test(hhmm)) return '';
+    const parts = hhmm.split(':');
+    const total = parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10) + 1;
+    if (total >= 1440) return '23:59';
+    const h = String(Math.floor(total / 60)).padStart(2, '0');
+    const m = String(total % 60).padStart(2, '0');
+    return h + ':' + m;
+}
+
+function setFieldInlineError(inputEl, cls, msg) {
+    if (!inputEl) return;
+    inputEl.style.borderColor = msg ? 'var(--oes-danger-text)' : '';
+    const parent = inputEl.closest('.form-group');
+    if (!parent) return;
+    let errEl = parent.querySelector('.' + cls);
+    if (!errEl && msg) {
+        errEl = document.createElement('div');
+        errEl.className = cls + ' text-xs text-oes-danger-text';
+        errEl.style.marginTop = '4px';
+        parent.appendChild(errEl);
+    }
+    if (errEl) {
+        errEl.textContent = msg || '';
+        errEl.style.display = msg ? 'block' : 'none';
+    }
+}
+
+function validasiRentangJam(form) {
+    const inMulai   = form.querySelector('input[name="jam_mulai"]');
+    const inSelesai = form.querySelector('input[name="jam_selesai"]');
+    if (!inMulai || !inSelesai) return true;
+
+    setFieldInlineError(inMulai, 'err-jam-inline', '');
+    setFieldInlineError(inSelesai, 'err-jam-inline', '');
+
+    const m = inMulai.value.trim();
+    const s = inSelesai.value.trim();
+
+    if (m === '' && s !== '') {
+        setFieldInlineError(inMulai, 'err-jam-inline', 'Isi jam mulai terlebih dahulu.');
+        inMulai.focus();
+        return false;
+    }
+    if (m !== '' && s === '') {
+        setFieldInlineError(inSelesai, 'err-jam-inline', 'Isi jam selesai kegiatan.');
+        inSelesai.focus();
+        return false;
+    }
+    if (m !== '' && s !== '' && s <= m) {
+        setFieldInlineError(inSelesai, 'err-jam-inline', 'Jam selesai harus setelah jam mulai (' + m + ').');
+        inSelesai.focus();
+        return false;
+    }
+    return true;
+}
+
+document.querySelectorAll('form input[name="jam_mulai"]').forEach(function (inMulai) {
+    const form = inMulai.closest('form');
+    const inSelesai = form ? form.querySelector('input[name="jam_selesai"]') : null;
+    if (!inSelesai) return;
+    const syncMin = function () {
+        inSelesai.min = tambahSatuMenit(inMulai.value);
+        setFieldInlineError(inMulai, 'err-jam-inline', '');
+        setFieldInlineError(inSelesai, 'err-jam-inline', '');
+    };
+    inMulai.addEventListener('change', syncMin);
+    inMulai.addEventListener('input', syncMin);
+    inSelesai.addEventListener('input', function () {
+        setFieldInlineError(inSelesai, 'err-jam-inline', '');
+    });
+    if (inMulai.value) syncMin();
+});
+
 function validasiFormKegiatan(form) {
-    return validasiBatasTanggal(form.querySelector('input[name="tanggal"]'), 'Tanggal kegiatan');
+    if (!validasiBatasTanggal(form.querySelector('input[name="tanggal"]'), 'Tanggal kegiatan')) {
+        return false;
+    }
+    if (!validasiRentangJam(form)) {
+        return false;
+    }
+    return form.reportValidity();
 }
 
 function validasiFormJobdesk(form) {
@@ -1016,8 +1108,13 @@ function bukaModalAturPelaksanaan(data) {
     document.getElementById('atur-id-kegiatan').value         = data.id_kegiatan;
     document.getElementById('atur-nama-kegiatan').textContent = data.nama_kegiatan;
     document.getElementById('atur-tanggal').value             = data.tanggal || '';
-    document.getElementById('atur-jam-mulai').value           = data.jam_mulai || '15:30';
-    document.getElementById('atur-jam-selesai').value         = data.jam_selesai || '17:00';
+    const inMulai   = document.getElementById('atur-jam-mulai');
+    const inSelesai = document.getElementById('atur-jam-selesai');
+    inMulai.value   = data.jam_mulai || '15:30';
+    inSelesai.value = data.jam_selesai || '17:00';
+    inSelesai.min   = tambahSatuMenit(inMulai.value);
+    setFieldInlineError(inMulai, 'err-jam-inline', '');
+    setFieldInlineError(inSelesai, 'err-jam-inline', '');
     document.getElementById('atur-mode').value                = data.pelaksanaan || data.mode_kegiatan || 'Offline';
     document.getElementById('atur-tempat').value              = data.tempat_atau_link || '';
     bukaPopup('modal-atur-pelaksanaan');

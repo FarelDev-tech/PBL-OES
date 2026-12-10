@@ -72,6 +72,31 @@ try {
 
         $anggotaModel->updateRole($idUser, $roleBaru);
         setFlash('success', 'Peran anggota berhasil diperbarui.');
+    } elseif ($action === 'update_akun') {
+        $idUser     = (int) ($_POST['id_user'] ?? 0);
+        $roleBaru   = ($_POST['role_baru'] ?? '') === 'admin' ? 'admin' : 'anggota';
+        $statusBaru = in_array($_POST['status_baru'] ?? '', ['Aktif', 'Nonaktif'], true) ? $_POST['status_baru'] : 'Aktif';
+
+        $target = $anggotaModel->getById($idUser);
+        if (!$target) {
+            setFlash('error', 'Data anggota tidak ditemukan.');
+            header('Location: index.php');
+            exit;
+        }
+        if ($idUser === $currentUserId || $target['role'] === 'super_admin') {
+            setFlash('error', 'Anda tidak dapat mengubah peran atau status akun ini.');
+            header('Location: index.php');
+            exit;
+        }
+        if (($target['role'] === 'admin' || $roleBaru === 'admin') && $currentRole !== 'super_admin') {
+            setFlash('error', 'Hanya Super Admin yang dapat mengelola peran Admin.');
+            header('Location: index.php');
+            exit;
+        }
+
+        $anggotaModel->updateRole($idUser, $roleBaru);
+        $anggotaModel->toggleStatus($idUser, $statusBaru);
+        setFlash('success', "Data akun {$target['nama']} berhasil diperbarui.");
     } elseif ($action === 'toggle_status') {
         $idUser     = (int) ($_POST['id_user'] ?? 0);
         $statusBaru = $_POST['status_baru'] ?? 'Aktif';

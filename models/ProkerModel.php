@@ -10,7 +10,7 @@ class ProkerModel
         $this->conn = $db;
     }
 
-    public function getAll(string $statusFilter = ''): array
+    public function getAll(string $statusFilter = '', bool $includeNonaktif = false): array
     {
         $sql = "WITH rekap_kegiatan AS (
                     SELECT id_proker, COUNT(*) AS total_kegiatan FROM sesi_presensi GROUP BY id_proker
@@ -28,11 +28,38 @@ class ProkerModel
         if (!empty($statusFilter)) {
             $sql .= " WHERE p.status_proker = :status";
             $params['status'] = $statusFilter;
+        } elseif (!$includeNonaktif) {
+            $sql .= " WHERE p.status_proker <> 'Nonaktif'";
         }
-        $sql .= " ORDER BY CASE WHEN p.status_proker = 'Berjalan' THEN 0 WHEN p.status_proker = 'Perencanaan' THEN 1 ELSE 2 END, p.id_proker DESC";
+        $sql .= " ORDER BY CASE WHEN p.status_proker = 'Berjalan' THEN 0 WHEN p.status_proker = 'Perencanaan' THEN 1 WHEN p.status_proker = 'Selesai' THEN 2 ELSE 3 END, p.id_proker DESC";
         $stmt = $this->conn->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();
+    }
+
+    public function getArsipGroupedByPeriode(): array
+    {
+        $rows = $this->getAll('Nonaktif', true);
+        usort($rows, function (array $a, array $b) {
+            $cmp = strcmp((string) ($b['periode'] ?? ''), (string) ($a['periode'] ?? ''));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            return strcmp((string) ($b['tanggal_mulai'] ?? ''), (string) ($a['tanggal_mulai'] ?? ''));
+        });
+
+        $grouped = [];
+        foreach ($rows as $r) {
+            $periode = trim((string) ($r['periode'] ?? 'Tanpa Periode')) ?: 'Tanpa Periode';
+            $grouped[$periode][] = $r;
+        }
+        return $grouped;
+    }
+
+    public function countArsip(): int
+    {
+        $stmt = $this->conn->query("SELECT COUNT(*) FROM {$this->table_name} WHERE status_proker = 'Nonaktif'");
+        return (int) $stmt->fetchColumn();
     }
 
     public function getById(int $idProker): ?array
@@ -58,7 +85,7 @@ class ProkerModel
                 'desk'    => !empty($data['deskripsi']) ? $data['deskripsi'] : null,
                 'mulai'   => $data['tanggal_mulai'],
                 'selesai' => $data['tanggal_selesai'],
-                'status'  => in_array($data['status_proker'] ?? '', ['Perencanaan', 'Berjalan', 'Selesai'], true) ? $data['status_proker'] : 'Berjalan',
+                'status'  => in_array($data['status_proker'] ?? '', ['Perencanaan', 'Berjalan', 'Selesai', 'Nonaktif'], true) ? $data['status_proker'] : 'Berjalan',
             ]);
             $newId = (int) $stmtIns->fetchColumn();
 
@@ -97,10 +124,19 @@ class ProkerModel
         ]);
     }
 
+    public function setStatus(int $idProker, string $status): bool
+    {
+        if (!in_array($status, ['Perencanaan', 'Berjalan', 'Selesai', 'Nonaktif'], true)) {
+            return false;
+        }
+        $stmt = $this->conn->prepare("UPDATE {$this->table_name} SET status_proker = :s WHERE id_proker = :id");
+        return $stmt->execute(['s' => $status, 'id' => $idProker]);
+    }
+
     public function delete(int $idProker): bool
     {
-        $stmt = $this->conn->prepare("DELETE FROM {$this->table_name} WHERE id_proker = :id");
-        return $stmt->execute(['id' => $idProker]);
+        // Proker tidak dihapus permanen agar histori tetap terjaga
+        return $this->setStatus($idProker, 'Nonaktif');
     }
 
     public function getDivisi(int $idProker): array
@@ -135,7 +171,7 @@ class ProkerModel
             $sql .= " AND p.status_proker = :status";
             $params['status'] = $statusFilter;
         } elseif ($statusFilter !== 'ALL') {
-            $sql .= " AND p.status_proker != 'Selesai'";
+            $sql .= " AND p.status_proker NOT IN ('Selesai', 'Nonaktif')";
         }
         $sql .= " ORDER BY CASE WHEN p.status_proker = 'Berjalan' THEN 0 ELSE 1 END, p.id_proker DESC";
         $stmt = $this->conn->prepare($sql);
@@ -173,6 +209,17 @@ class ProkerModel
     {
         $hasJadwal = !empty($data['tanggal']);
         $statusDetail = $hasJadwal ? 'Lengkap' : 'Belum Dilengkapi';
+
+        $jamMulai   = trim((string) ($data['jam_mulai'] ?? ''));
+        $jamSelesai = trim((string) ($data['jam_selesai'] ?? ''));
+        if (($jamMulai !== '' && $jamSelesai === '') || ($jamMulai === '' && $jamSelesai !== '')) {
+            throw new InvalidArgumentException('Jam mulai dan jam selesai kegiatan harus diisi lengkap keduanya.');
+        }
+        if ($jamMulai !== '' && $jamSelesai !== '' && substr($jamSelesai, 0, 5) <= substr($jamMulai, 0, 5)) {
+            throw new InvalidArgumentException(
+                'Jam selesai kegiatan (' . substr($jamSelesai, 0, 5) . ') harus setelah jam mulai (' . substr($jamMulai, 0, 5) . ').'
+            );
+        }
 
         if ($hasJadwal && !empty($data['id_proker'])) {
             $proker = $this->getById((int) $data['id_proker']);
@@ -234,6 +281,16 @@ class ProkerModel
 
     public function updateDetailKegiatan(int $idKegiatan, array $data): bool
     {
+        $jamMulai   = trim((string) ($data['jam_mulai'] ?? ''));
+        $jamSelesai = trim((string) ($data['jam_selesai'] ?? ''));
+        if ($jamMulai === '' || $jamSelesai === '') {
+            throw new InvalidArgumentException('Jam mulai dan jam selesai kegiatan wajib diisi.');
+        }
+        if (substr($jamSelesai, 0, 5) <= substr($jamMulai, 0, 5)) {
+            throw new InvalidArgumentException(
+                'Jam selesai kegiatan (' . substr($jamSelesai, 0, 5) . ') harus setelah jam mulai (' . substr($jamMulai, 0, 5) . ').'
+            );
+        }
         if (!empty($data['tanggal'])) {
             $stmtP = $this->conn->prepare(
                 "SELECT p.tanggal_mulai, p.tanggal_selesai 

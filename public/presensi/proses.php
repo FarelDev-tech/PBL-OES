@@ -21,6 +21,18 @@ $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
 $prokerModel   = new ProkerModel($pdo);
 $presensiModel = new PresensiModel($pdo);
 
+if (in_array($action, ['update_jadwal_kegiatan', 'tambah_kegiatan', 'hapus_kegiatan'], true)) {
+    $pidCheck = (int) ($_POST['proker_id'] ?? 0);
+    if ($pidCheck > 0) {
+        $cekPrk = $prokerModel->getById($pidCheck);
+        if ($cekPrk && in_array($cekPrk['status_proker'] ?? '', ['Selesai', 'Nonaktif'], true)) {
+            setFlash('error', 'Program kerja sudah berstatus ' . $cekPrk['status_proker'] . '. Sesi kegiatan hanya dapat dilihat.');
+            header('Location: kelola.php?proker_id=' . $pidCheck);
+            exit;
+        }
+    }
+}
+
 try {
     if ($action === 'submit_selfie') {
         $idKegiatan = (int) ($_POST['id_kegiatan'] ?? 0);
@@ -31,6 +43,27 @@ try {
             setFlash('error', 'Harap ambil foto selfie terlebih dahulu sebelum mengirim presensi.');
             header('Location: index.php?proker_id=' . $prokerId);
             exit;
+        }
+
+        $detailKegiatan = $prokerModel->getDetailKegiatan($idKegiatan);
+        if (!$detailKegiatan) {
+            setFlash('error', 'Sesi kegiatan tidak ditemukan.');
+            header('Location: index.php?proker_id=' . $prokerId);
+            exit;
+        }
+
+        $cekWaktu = $presensiModel->cekWaktuPresensi($detailKegiatan);
+        if (!$cekWaktu['bisa']) {
+            // Izinkan kirim ulang jika sebelumnya Ditolak dan waktu selesai sudah lewat (selama sesi masih Dibuka)
+            $stmtStatus = $pdo->prepare("SELECT status_validasi FROM presensi WHERE id_kegiatan = :k AND id_user = :u LIMIT 1");
+            $stmtStatus->execute(['k' => $idKegiatan, 'u' => $currentUserId]);
+            $prevStatus = (string) ($stmtStatus->fetchColumn() ?: '');
+            $bolehUlang = ($prevStatus === 'Ditolak' && ($cekWaktu['status'] ?? '') === 'berakhir' && ($detailKegiatan['status_sesi'] ?? '') === 'Dibuka');
+            if (!$bolehUlang) {
+                setFlash('error', $cekWaktu['alasan'] . '. Presensi hanya dibuka sesuai jadwal kegiatan yang ditentukan.');
+                header('Location: index.php?proker_id=' . $prokerId);
+                exit;
+            }
         }
 
         if (!preg_match('/^data:image\/(jpeg|jpg|png);base64,/', $fotoBase64, $matches)) {
@@ -155,15 +188,10 @@ try {
     } elseif ($action === 'hapus_kegiatan') {
         $idKegiatan = (int) ($_POST['id_kegiatan'] ?? 0);
         $prokerId   = (int) ($_POST['proker_id'] ?? 0);
+        $isAdmin    = isAdminRole($_SESSION['role'] ?? 'anggota');
 
-        $panitiaUser  = $prokerModel->getPanitiaUser($currentUserId, $prokerId);
-        $isKoorProker = ($panitiaUser && $panitiaUser['jabatan'] === 'Koordinator');
-        $isAdmin      = isAdminRole($_SESSION['role'] ?? 'anggota');
-        $detailKeg    = $prokerModel->getDetailKegiatan($idKegiatan);
-
-        $canHapus = $isAdmin || ($isKoorProker && $detailKeg && (int) ($detailKeg['id_divisi'] ?? 0) === (int) ($panitiaUser['id_divisi'] ?? 0));
-        if (!$canHapus) {
-            setFlash('error', 'Akses ditolak untuk menghapus kegiatan ini.');
+        if (!$isAdmin) {
+            setFlash('error', 'Akses ditolak. Hanya Administrator yang dapat menghapus sesi kegiatan.');
             header('Location: kelola.php?proker_id=' . $prokerId);
             exit;
         }
