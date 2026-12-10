@@ -45,14 +45,8 @@ $isAdmin            = $isAdmin ?? false;
 $ringkas            = $lbBatasBaris !== null;
 
 ?>
+<style>.lb-tools,.lb-head .lb-sub{display:none !important;}</style>
 <div class="lb-stage">
-    <?php if (!$ringkas): ?>
-    <div class="lb-tabs lb-noprint" id="lb-tabs" role="tablist">
-        <button type="button" class="lb-tab active" data-role="">Semua</button>
-        <button type="button" class="lb-tab" data-role="anggota">Anggota</button>
-        <button type="button" class="lb-tab" data-role="koordinator">Koordinator</button>
-    </div>
-    <?php endif; ?>
     <div class="lb-watermark" aria-hidden="true">Juara</div>
 </div>
 
@@ -61,7 +55,8 @@ $ringkas            = $lbBatasBaris !== null;
     <?php foreach ([1, 0, 2] as $i):          // urutan tampil: juara 2 - juara 1 - juara 3
         $r = $peringkat[$i] ?? null; ?>
         <?php if ($r): ?>
-        <div class="lb-champ c<?php echo $i + 1; ?>">
+        <?php $tagChamp = ($ringkas && $lbLinkSelengkapnya) ? 'a href="' . e($lbLinkSelengkapnya) . '"' : 'div'; ?>
+        <<?php echo $tagChamp; ?> class="lb-champ c<?php echo $i + 1; ?><?php echo $ringkas && $lbLinkSelengkapnya ? ' lb-champ-link' : ''; ?>">
             <div class="lb-champ-top">
                 <span class="lb-ord"><?php echo e(lbOrdinal((int) $r['peringkat'])); ?></span>
                 <div class="lb-av lb-champ-av" style="<?php echo e(lbWarna((int) $r['id_user'])); ?>"><?php echo e(inisialNama($r['nama'])); ?></div>
@@ -74,13 +69,13 @@ $ringkas            = $lbBatasBaris !== null;
                 </div>
                 <div class="lb-champ-sub"><?php echo e(labelRole($r['role'])); ?><?php echo (int) $r['id_user'] === (int) $userId ? ' · Kamu' : ''; ?></div>
                 <div class="lb-champ-stats">
-                    <div><b><?php echo (int) $r['kali_presensi']; ?></b><small>Presensi</small></div>
-                    <div><b><?php echo formatPoin($r['poin_presensi']); ?></b><small>Poin Presensi</small></div>
-                    <div><b><?php echo formatPoin($r['poin_lainnya']); ?></b><small>Poin Lainnya</small></div>
+                    <div><b><?php echo formatPoin($r['poin_presensi'] ?? 0); ?></b><small>Presensi</small></div>
+                    <div><b><?php echo formatPoin($r['poin_jobdesk'] ?? 0); ?></b><small>Jobdesk</small></div>
+                    <div><b><?php echo formatPoin($r['poin_lainnya'] ?? 0); ?></b><small>Poin Lainnya</small></div>
                 </div>
                 <div class="lb-champ-btn"><?php echo lbTren($r['perubahan']); ?> dibanding awal minggu</div>
             </div>
-        </div>
+        </<?php echo $ringkas && $lbLinkSelengkapnya ? 'a' : 'div'; ?>>
         <?php else: ?>
         <div class="lb-champ c<?php echo $i + 1; ?> lb-champ-empty">Belum ada juara <?php echo $i + 1; ?></div>
         <?php endif; ?>
@@ -96,8 +91,8 @@ $ringkas            = $lbBatasBaris !== null;
         <span>#</span>
         <span>Nama</span>
         <span class="hide-m">Peran</span>
-        <span class="hide-m">Presensi</span>
         <span class="hide-m">Poin Presensi</span>
+        <span class="hide-m">Poin Jobdesk</span>
         <span class="hide-m">Poin Lainnya</span>
         <span>Skor</span>
         <span class="hide-m">Tren</span>
@@ -121,9 +116,9 @@ $ringkas            = $lbBatasBaris !== null;
                 </span>
             </span>
             <span class="lb-pill hide-m <?php echo $r['role'] === 'koordinator' ? 'koor' : ''; ?>"><?php echo e(labelRole($r['role'])); ?></span>
-            <span class="lb-cell hide-m"><?php echo (int) $r['kali_presensi']; ?>×</span>
-            <span class="lb-cell hide-m"><?php echo formatPoin($r['poin_presensi']); ?></span>
-            <span class="lb-cell hide-m"><?php echo formatPoin($r['poin_lainnya']); ?></span>
+            <span class="lb-cell hide-m"><?php echo formatPoin($r['poin_presensi'] ?? 0); ?></span>
+            <span class="lb-cell hide-m"><?php echo formatPoin($r['poin_jobdesk'] ?? 0); ?></span>
+            <span class="lb-cell hide-m"><?php echo formatPoin($r['poin_lainnya'] ?? 0); ?></span>
             <span class="lb-badge-score"><?php echo formatPoin($r['total_poin']); ?></span>
             <span class="hide-m"><?php echo lbTren($r['perubahan']); ?></span>
         </div>

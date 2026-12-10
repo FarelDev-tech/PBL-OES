@@ -533,7 +533,10 @@ class JobdeskModel
         return 0;
     }
 
-    // Validasi jobdesk: update status_validasi, catatan_validasi, & status_kanban
+    // Validasi jobdesk: update status_validasi, catatan_validasi, & status_kanban.
+    // Disetujui => poin jobdesk dicatat ke riwayat_poin (sumber 'Jobdesk') untuk setiap penerima;
+    // Revisi/Ditolak => poin yang pernah dicatat untuk jobdesk ini ditarik kembali.
+    // Semua dalam satu transaksi agar status dan poin selalu konsisten.
     public function validasiJobdesk(int $idJobdesk, string $status, ?string $catatan, int $idValidator): bool
     {
         $statusKanban = ($status === 'Disetujui') ? 'Done' : 'In Progress';
@@ -548,13 +551,70 @@ class JobdeskModel
         $sql .= " updated_at = CURRENT_TIMESTAMP
                 WHERE id_jobdesk = :id";
 
-        $stmt = $this->conn->prepare($sql);
-        return $stmt->execute([
-            'status'    => $status,
-            'catatan'   => $catatan,
-            'validator' => $idValidator,
-            'kanban'    => $statusKanban,
-            'id'        => $idJobdesk,
-        ]);
+        $this->conn->beginTransaction();
+        try {
+            $this->conn->prepare($sql)->execute([
+                'status'    => $status,
+                'catatan'   => $catatan,
+                'validator' => $idValidator,
+                'kanban'    => $statusKanban,
+                'id'        => $idJobdesk,
+            ]);
+            $this->sinkronPoinJobdesk($idJobdesk, $status === 'Disetujui');
+            $this->conn->commit();
+        } catch (Throwable $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            throw $e;
+        }
+
+        // Segarkan ringkasan dashboard (best effort; tidak boleh menggagalkan validasi)
+        try {
+            $this->conn->exec("SET lock_timeout = '2s'");   // jangan menggantung bila view sedang dikunci
+            $this->conn->exec('REFRESH MATERIALIZED VIEW mv_dashboard_summary');
+        } catch (Throwable $e) {
+            // abaikan
+        }
+        try {
+            $this->conn->exec('RESET lock_timeout');
+        } catch (Throwable $e) {
+        }
+        return true;
+    }
+
+    /**
+     * Sinkronkan riwayat_poin untuk satu jobdesk (idempoten: hapus lalu tulis ulang).
+     * Penerima poin = anggota di jobdesk_anggota; bila belum ada penerima sama sekali,
+     * poin diberikan ke Koordinator divisi (jobdesk yang dikerjakan Koordinator).
+     * Akun Admin/Super Admin tidak pernah menerima poin. Tiap penerima mendapat bobot_poin penuh.
+     */
+    private function sinkronPoinJobdesk(int $idJobdesk, bool $disetujui): void
+    {
+        $this->conn->prepare("DELETE FROM riwayat_poin WHERE id_jobdesk = :id")
+                   ->execute(['id' => $idJobdesk]);
+        if (!$disetujui) {
+            return;
+        }
+        $this->conn->prepare(
+            "INSERT INTO riwayat_poin (id_user, id_proker, id_jobdesk, sumber, kegiatan_atau_task, keterangan, poin, tanggal)
+             SELECT p.id_user, j.id_proker, j.id_jobdesk, 'Jobdesk', j.judul,
+                    'Penyelesaian jobdesk: ' || j.judul, j.bobot_poin, CURRENT_DATE
+             FROM jobdesk j
+             JOIN LATERAL (
+                 SELECT ja.id_user
+                 FROM jobdesk_anggota ja
+                 JOIN users u ON u.id_user = ja.id_user AND u.role NOT IN ('admin', 'super_admin')
+                 WHERE ja.id_jobdesk = j.id_jobdesk
+                 UNION
+                 SELECT pp.id_user
+                 FROM panitia_proker pp
+                 JOIN users u ON u.id_user = pp.id_user AND u.role NOT IN ('admin', 'super_admin')
+                 WHERE pp.id_proker = j.id_proker AND pp.id_divisi = j.id_divisi
+                   AND pp.jabatan = 'Koordinator'
+                   AND NOT EXISTS (SELECT 1 FROM jobdesk_anggota x WHERE x.id_jobdesk = j.id_jobdesk)
+             ) p ON TRUE
+             WHERE j.id_jobdesk = :id AND j.bobot_poin > 0"
+        )->execute(['id' => $idJobdesk]);
     }
 }

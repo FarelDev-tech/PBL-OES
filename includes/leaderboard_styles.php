@@ -42,19 +42,22 @@ if (!defined('LB_STYLES_LOADED')) { define('LB_STYLES_LOADED', true); ?>
     .lb-champ-stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:14px; }
     .lb-champ-stats b { display:block; font-size:15px; font-weight:600; color:var(--lb-p900); }
     .lb-champ-stats small { font-size:10px; color:var(--lb-n400); }
-    .lb-champ-btn { display:block; text-align:center; padding:7px; border:1px solid var(--lb-p500); border-radius:var(--lb-r-full); font-size:12px; font-weight:500; color:var(--lb-p600); background:#fff; }
+    a.lb-champ-link { display:block; text-decoration:none; color:inherit; cursor:pointer; transition:border-color .15s; }
+    a.lb-champ-link:hover { border-color:var(--lb-p500); }
+    .lb-champ-btn { display:block; text-align:left; padding:10px 0 0; border-top:1px solid var(--lb-n100); font-size:12px; font-weight:500; color:var(--lb-n500); }
     .lb-champ-empty { background:var(--lb-n50); border:1px dashed var(--lb-n200); box-shadow:none; min-height:230px; display:flex; align-items:center; justify-content:center; color:var(--lb-n400); font-size:12px; }
 
     /* ===== Daftar ===== */
     .lb-list { margin:24px 0 20px; }
-    .lb-list-head, .lb-row { display:grid; grid-template-columns:40px minmax(150px,2.2fr) 104px 74px 88px 88px 78px 54px; gap:8px; align-items:center; padding:0 16px; }
+    .lb-list-head, .lb-row { display:grid; grid-template-columns:44px minmax(150px,2.2fr) 104px 86px 86px 86px 78px 54px; gap:10px; align-items:center; padding:0 32px 0 36px; }
+    .lb-list-head > span:first-child { text-align:center; }
     .lb-list-head { font-size:10px; font-weight:600; letter-spacing:.8px; text-transform:uppercase; color:var(--lb-n500); padding-bottom:8px; }
     .lb-row { position:relative; min-height:58px; margin-bottom:8px; font-size:13px; }
     .lb-row::before { content:""; position:absolute; inset:0; background:#fff; border:1px solid var(--lb-n200); border-radius:var(--lb-r-xl); z-index:0; box-shadow:var(--lb-shadow); }
     .lb-row > * { position:relative; z-index:1; }
     .lb-row.lb-top::before { inset:0 9px; transform:skewX(-9deg); border-color:var(--lb-p300); }
     .lb-row.lb-me::before { border-color:var(--lb-p500); box-shadow:0 0 0 1px var(--lb-p500) inset; }
-    .lb-row-rank { font-size:15px; font-weight:600; color:var(--lb-n400); }
+    .lb-row-rank { text-align:center; font-size:15px; font-weight:600; color:var(--lb-n400); }
     .lb-row.lb-top .lb-row-rank { color:var(--lb-p900); }
     .lb-row-id { display:flex; align-items:center; gap:10px; min-width:0; }
     .lb-row-av { width:34px; height:34px; font-size:12px; }
@@ -74,7 +77,7 @@ if (!defined('LB_STYLES_LOADED')) { define('LB_STYLES_LOADED', true); ?>
     @media (max-width: 760px) {
         .lb-champs { grid-template-columns:1fr; margin-top:-30px; max-width:420px; }
         .lb-champ.c1 { order:1; transform:none; } .lb-champ.c2 { order:2; } .lb-champ.c3 { order:3; }
-        .lb-list-head, .lb-row { grid-template-columns:34px minmax(0,1fr) 78px; padding:0 12px; }
+        .lb-list-head, .lb-row { grid-template-columns:34px minmax(0,1fr) 78px; padding:0 20px 0 22px; }
         .lb-list-head .hide-m, .lb-row .hide-m { display:none; }
     }
     @media print {

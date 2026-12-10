@@ -54,60 +54,42 @@ $namaCakupan = $prokerTerpilih ? $prokerTerpilih['nama_proker'] : 'Semua Proker'
 ?>
 <style>
     .lb-head { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between; margin-bottom:20px; }
-    .lb-head h1 { font-size:22px; font-weight:700; margin:0 0 4px; }
-    .lb-sub { font-size:13px; color:var(--oes-neutral-600, #4b5563); margin:0; }
+    .lb-head h1 { font-size:22px; font-weight:700; margin:0 0 4px; color:var(--lb-p900); }
+    .lb-sub { font-size:13px; color:var(--lb-n500); margin:0; }
     .lb-tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-    .lb-tools select, .lb-tools input[type=search] { padding:8px 10px; border:1px solid var(--oes-neutral-300, #d1d5db); border-radius:8px; font-size:13px; background:#fff; min-width:0; }
-    .lb-tools .btn { text-decoration:none; display:inline-flex; align-items:center; font-size:13px; }
+    .lb-tools select, .lb-tools input[type=search] { padding:8px 14px; border:1px solid var(--lb-n200); border-radius:var(--lb-r-full); font-size:13px; font-family:inherit; color:var(--lb-p900); background:#fff; min-width:0; }
+    .lb-tools select:focus, .lb-tools input[type=search]:focus { outline:none; border-color:var(--lb-p500); }
+    .lb-tools .btn { text-decoration:none; display:inline-flex; align-items:center; font-size:13px; border-radius:var(--lb-r-full); }
 
     /* ===== Kartu ringkasan & grafik ===== */
     .lb-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:14px; margin:20px 0; }
-    .lb-card { background:#fff; border:1px solid var(--oes-neutral-200, #e5e7eb); border-radius:14px; padding:16px; }
-    .lb-card-label { font-size:12px; color:var(--oes-neutral-600, #4b5563); margin-bottom:6px; }
-    .lb-card-value { font-size:26px; font-weight:800; line-height:1.1; }
-    .lb-card-note { font-size:12px; color:var(--oes-neutral-600, #4b5563); margin-top:6px; }
-    .lb-panel { background:#fff; border:1px solid var(--oes-neutral-200, #e5e7eb); border-radius:14px; padding:16px; margin-bottom:20px; }
-    .lb-panel h2 { font-size:15px; font-weight:700; margin:0 0 14px; }
+    .lb-card { background:#fff; border:1px solid var(--lb-n200); border-radius:var(--lb-r-2xl); padding:16px; box-shadow:var(--lb-shadow); }
+    .lb-card-label { font-size:12px; color:var(--lb-n500); margin-bottom:6px; }
+    .lb-card-value { font-size:26px; font-weight:700; line-height:1.1; color:var(--lb-p900); }
+    .lb-card-note { font-size:12px; color:var(--lb-n500); margin-top:6px; }
+    .lb-panel { background:#fff; border:1px solid var(--lb-n200); border-radius:var(--lb-r-2xl); padding:16px; margin-bottom:20px; box-shadow:var(--lb-shadow); }
+    .lb-panel h2 { font-size:15px; font-weight:600; margin:0 0 14px; color:var(--lb-p900); }
     .lb-chart { display:flex; align-items:flex-end; gap:8px; height:170px; padding-top:20px; }
     .lb-bar-col { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; min-width:0; }
-    .lb-bar-val { font-size:11px; font-weight:600; margin-bottom:3px; }
-    .lb-bar { width:100%; max-width:38px; background:#0f9d8c; border-radius:4px 4px 0 0; min-height:2px; }
-    .lb-bar.nol { background:var(--oes-neutral-300, #d1d5db); }
-    .lb-bar-lbl { font-size:10px; color:var(--oes-neutral-600, #4b5563); margin-top:6px; white-space:nowrap; }
+    .lb-bar-val { font-size:11px; font-weight:600; color:var(--lb-p900); margin-bottom:3px; }
+    .lb-bar { width:100%; max-width:38px; background:var(--lb-p500); border-radius:6px 6px 0 0; min-height:2px; }
+    .lb-bar.nol { background:var(--lb-n200); }
+    .lb-bar-lbl { font-size:10px; color:var(--lb-n500); margin-top:6px; white-space:nowrap; }
     .lb-print-title { display:none; }
 
     @media print {
         .oes-sidebar, .oes-topbar, .lb-noprint, .flash-banner { display:none !important; }
         .app-main, .page-content { margin:0 !important; padding:0 !important; width:100% !important; }
         .lb-print-title { display:block; margin-bottom:12px; font-size:12px; }
-        .lb-hero, .lb-pod, .lb-pod-band, .lb-row.lb-me { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-        .lb-panel, .lb-card, .lb-hero { break-inside:avoid; }
+        .lb-panel, .lb-card { break-inside:avoid; box-shadow:none; }
     }
 </style>
 
 <div class="lb-head">
     <div>
         <h1>Leaderboard Keaktifan</h1>
-        <p class="lb-sub">Peringkat berdasarkan poin yang sudah divalidasi — <strong><?php echo e($namaCakupan); ?></strong></p>
     </div>
 
-    <div class="lb-tools lb-noprint">
-        <form method="get" action="" id="lb-filter-form" style="display:flex; gap:8px;">
-            <select name="proker_id" onchange="this.form.submit()" aria-label="Filter proker">
-                <option value="">Semua Proker</option>
-                <?php foreach ($daftarProker as $p): ?>
-                    <option value="<?php echo (int) $p['id_proker']; ?>" <?php echo $filterProker === (int) $p['id_proker'] ? 'selected' : ''; ?>>
-                        <?php echo e($p['nama_proker']); ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </form>
-        <input type="search" id="lb-cari" placeholder="Cari nama<?php echo $isAdmin ? ' / NIM' : ''; ?>…" aria-label="Cari anggota">
-        <?php if ($isAdmin): ?>
-            <a class="btn btn-dark" href="export.php<?php echo $filterProker ? '?proker_id=' . $filterProker : ''; ?>">Ekspor Excel (CSV)</a>
-        <?php endif; ?>
-        <button type="button" class="btn btn-outline" onclick="window.print()">Cetak / PDF</button>
-    </div>
 </div>
 
 <p class="lb-print-title">Rekap Leaderboard Keaktifan — <?php echo e($namaCakupan); ?> — dicetak <?php echo e(formatTanggal(date('Y-m-d'))); ?></p>
@@ -135,6 +117,11 @@ include __DIR__ . '/../../includes/leaderboard_podium.php';
         <div class="lb-card-label">Poin Valid Presensi</div>
         <div class="lb-card-value"><?php echo formatPoin($saya['poin_presensi']); ?></div>
         <div class="lb-card-note"><?php echo (int) $saya['kali_presensi']; ?> kehadiran disetujui</div>
+    </div>
+    <div class="lb-card">
+        <div class="lb-card-label">Poin Valid Jobdesk</div>
+        <div class="lb-card-value"><?php echo formatPoin($saya['poin_jobdesk'] ?? 0); ?></div>
+        <div class="lb-card-note"><?php echo (int) ($saya['kali_jobdesk'] ?? 0); ?> jobdesk disetujui</div>
     </div>
     <div class="lb-card">
         <div class="lb-card-label">Poin Lainnya</div>

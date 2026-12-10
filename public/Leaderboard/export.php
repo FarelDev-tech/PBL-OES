@@ -39,7 +39,7 @@ fputcsv($out, ['Rekap Leaderboard Keaktifan OES'], ';');
 fputcsv($out, ['Cakupan', $proker ? $proker['nama_proker'] : 'Semua Proker'], ';');
 fputcsv($out, ['Tanggal Ekspor', date('d-m-Y H:i') . ' WIB'], ';');
 fputcsv($out, [], ';');
-fputcsv($out, ['Peringkat', 'NIM', 'Nama', 'Jumlah Presensi Disetujui', 'Poin Presensi', 'Poin Lainnya', 'Total Poin'], ';');
+fputcsv($out, ['Peringkat', 'NIM', 'Nama', 'Jumlah Presensi Disetujui', 'Poin Presensi', 'Jumlah Jobdesk Disetujui', 'Poin Jobdesk', 'Poin Lainnya', 'Total Poin'], ';');
 foreach ($rows as $r) {
     fputcsv($out, [
         $r['peringkat'],
@@ -47,6 +47,8 @@ foreach ($rows as $r) {
         $aman($r['nama']),
         $r['kali_presensi'],
         $r['poin_presensi'],
+        $r['kali_jobdesk'],
+        $r['poin_jobdesk'],
         $r['poin_lainnya'],
         $r['total_poin'],
     ], ';');

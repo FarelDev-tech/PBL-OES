@@ -61,7 +61,9 @@ class LeaderboardModel
                 u.role,
                 COALESCE(SUM(rp.poin), 0)::int                                           AS total_poin,
                 COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber = 'Presensi'), 0)::int     AS poin_presensi,
-                COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber <> 'Presensi'), 0)::int    AS poin_lainnya,
+                COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber = 'Jobdesk'), 0)::int      AS poin_jobdesk,
+                COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber NOT IN ('Presensi','Jobdesk')), 0)::int AS poin_lainnya,
+                (COUNT(rp.id_riwayat) FILTER (WHERE rp.sumber = 'Jobdesk'))::int         AS kali_jobdesk,
                 (COUNT(rp.id_riwayat) FILTER (WHERE rp.sumber = 'Presensi'))::int        AS kali_presensi,
                 COALESCE(SUM(rp.poin) FILTER (WHERE rp.tanggal >= date_trunc('week', CURRENT_DATE)::date), 0)::int AS poin_minggu_ini,
                 (RANK() OVER (ORDER BY COALESCE(SUM(rp.poin), 0) DESC))::int             AS peringkat
