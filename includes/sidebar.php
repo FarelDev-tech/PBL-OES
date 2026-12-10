@@ -5,11 +5,15 @@ $activeMenu   = $activeMenu ?? 'dashboard';
 
 // Hitung antrean menunggu validasi presensi (untuk badge angka di sidebar)
 $countPresensiWait = $countPresensiWait ?? 0;
+$countJobdeskWait  = $countJobdeskWait  ?? 0;
 
 if (isset($pdo) && in_array($currentRole, ['koordinator', 'admin', 'super_admin'], true)) {
     $sidebarUserId = (int) ($_SESSION['user_id'] ?? 0);
     if (class_exists('PresensiModel')) {
         $countPresensiWait = (new PresensiModel($pdo))->getAntreanCount($currentRole, $sidebarUserId);
+    }
+    if (class_exists('JobdeskModel')) {
+        $countJobdeskWait = (new JobdeskModel($pdo))->getAntreanCount($currentRole, $sidebarUserId);
     }
 }
 ?>
@@ -47,6 +51,14 @@ if (isset($pdo) && in_array($currentRole, ['koordinator', 'admin', 'super_admin'
                 </span>
             </a>
         </li>
+        <li>
+            <a href="<?php echo e($basePath); ?>jobdesk/kanban.php<?php echo !empty($activeProker) ? '?proker_id=' . (int) $activeProker['id_proker'] : ''; ?>" class="sidebar-link <?php echo $activeMenu === 'kanban_jobdesk' ? 'active' : ''; ?>">
+                <span class="sidebar-link-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="11" rx="1"/><rect x="17" y="3" width="5" height="15" rx="1"/></svg>
+                    <span>Kanban Jobdesk Saya</span>
+                </span>
+            </a>
+        </li>
         <?php endif; ?>
 
         <?php if (!empty($activeProker) && $currentRole === 'koordinator'): ?>
@@ -72,6 +84,17 @@ if (isset($pdo) && in_array($currentRole, ['koordinator', 'admin', 'super_admin'
                 <?php endif; ?>
             </a>
         </li>
+        <li>
+            <a href="<?php echo e($basePath); ?>jobdesk/validasi.php?proker_id=<?php echo (int) $activeProker['id_proker']; ?>" class="sidebar-link <?php echo $activeMenu === 'validasi_jobdesk' ? 'active' : ''; ?>">
+                <span class="sidebar-link-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="11" width="13" height="13" rx="2"/><path d="M5 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/><polyline points="9 7 9 3 15 3 15 7"/></svg>
+                    <span>Validasi Jobdesk</span>
+                </span>
+                <?php if ($countJobdeskWait > 0): ?>
+                    <span class="sidebar-counter"><?php echo $countJobdeskWait; ?></span>
+                <?php endif; ?>
+            </a>
+        </li>
         <?php endif; ?>
 
         <?php if (in_array($currentRole, ['admin', 'super_admin'], true)): ?>
@@ -86,6 +109,17 @@ if (isset($pdo) && in_array($currentRole, ['koordinator', 'admin', 'super_admin'
                 </span>
                 <?php if ($countPresensiWait > 0): ?>
                     <span class="sidebar-counter"><?php echo $countPresensiWait; ?></span>
+                <?php endif; ?>
+            </a>
+        </li>
+        <li>
+            <a href="<?php echo e($basePath); ?>jobdesk/validasi.php" class="sidebar-link <?php echo $activeMenu === 'validasi_jobdesk' ? 'active' : ''; ?>">
+                <span class="sidebar-link-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="11" width="13" height="13" rx="2"/><path d="M5 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/><polyline points="9 7 9 3 15 3 15 7"/></svg>
+                    <span>Validasi Jobdesk</span>
+                </span>
+                <?php if ($countJobdeskWait > 0): ?>
+                    <span class="sidebar-counter"><?php echo $countJobdeskWait; ?></span>
                 <?php endif; ?>
             </a>
         </li>

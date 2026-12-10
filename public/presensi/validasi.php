@@ -172,19 +172,23 @@ include __DIR__ . '/../../includes/header.php';
 
         <div class="text-xs text-oes-neutral-500 mb-3.5" id="val-waktu"></div>
 
-        <form method="post" action="proses.php">
+        <form method="post" action="proses.php" id="form-validasi-presensi">
             <?php echo csrfField(); ?>
             <input type="hidden" name="action" value="validasi_presensi">
             <input type="hidden" name="id_presensi" id="val-id-presensi">
             <input type="hidden" name="proker_id" value="<?php echo (int) ($selectedProkerId ?? 0); ?>">
 
+            <div id="val-error-alert" class="auth-error-alert" role="alert" style="display: none; margin-bottom: 14px;">
+                <span id="val-error-text">Harap isi catatan terlebih dahulu jika ingin menolak foto presensi.</span>
+            </div>
+
             <div class="form-group">
-                <label class="form-label">Catatan Penolakan (Wajib diisi jika Ditolak)</label>
+                <label class="form-label" for="val-catatan">Catatan Penolakan (Wajib diisi jika Ditolak)</label>
                 <textarea name="catatan_penolakan" id="val-catatan" class="form-control w-full" rows="2" placeholder="Contoh: Foto buram / tidak berada di lokasi rapat..."></textarea>
             </div>
 
             <div class="popup-footer modal-footer">
-                <button type="submit" name="keputusan" value="Ditolak" class="btn btn-danger-outline">
+                <button type="submit" name="keputusan" value="Ditolak" class="btn btn-danger-outline" id="val-btn-tolak">
                     Tolak Presensi
                 </button>
                 <button type="submit" name="keputusan" value="Disetujui" class="btn btn-dark" id="val-btn-sah">
@@ -196,6 +200,54 @@ include __DIR__ . '/../../includes/header.php';
 </div>
 
 <script>
+function resetErrorValidasiPresensi() {
+    const errorBox = document.getElementById('val-error-alert');
+    const catatanEl = document.getElementById('val-catatan');
+    if (errorBox) errorBox.style.display = 'none';
+    if (catatanEl) catatanEl.classList.remove('input-error');
+}
+
+function tampilkanNotifValidasiPresensi(pesan) {
+    const errorBox = document.getElementById('val-error-alert');
+    const errorText = document.getElementById('val-error-text');
+    const catatanEl = document.getElementById('val-catatan');
+
+    if (errorText) errorText.textContent = pesan;
+    if (errorBox) errorBox.style.display = 'flex';
+    if (catatanEl) {
+        catatanEl.classList.add('input-error');
+        catatanEl.focus();
+    }
+
+    const existingToast = document.getElementById('val-toast-notif');
+    if (existingToast) existingToast.remove();
+
+    const toast = document.createElement('div');
+    toast.id = 'val-toast-notif';
+    toast.className = 'flash-banner flash-error';
+    toast.setAttribute('role', 'alert');
+
+    const msgSpan = document.createElement('span');
+    msgSpan.textContent = pesan;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.innerHTML = '&times;';
+    closeBtn.onclick = function () { toast.remove(); };
+
+    toast.appendChild(msgSpan);
+    toast.appendChild(closeBtn);
+    document.body.appendChild(toast);
+
+    setTimeout(function () {
+        if (!toast.parentElement) return;
+        toast.classList.add('hide-toast');
+        setTimeout(function () {
+            if (toast.parentElement) toast.remove();
+        }, 300);
+    }, 4000);
+}
+
 function bukaModalPeriksaPresensi(data) {
     document.getElementById('val-id-presensi').value = data.id_presensi;
     document.getElementById('val-nama').textContent = data.nama + ' (' + data.nim + ')';
@@ -204,8 +256,44 @@ function bukaModalPeriksaPresensi(data) {
     document.getElementById('val-foto').src = data.foto;
     document.getElementById('val-catatan').value = data.catatan_penolakan || '';
     document.getElementById('val-btn-sah').textContent = 'Setujui (+' + data.poin + ' Poin)';
+    resetErrorValidasiPresensi();
     bukaPopup('modal-validasi-presensi');
 }
+
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('form-validasi-presensi');
+    const catatanEl = document.getElementById('val-catatan');
+    const btnTolak = document.getElementById('val-btn-tolak');
+    const btnSah = document.getElementById('val-btn-sah');
+    let lastKeputusan = '';
+
+    if (btnTolak) {
+        btnTolak.addEventListener('click', function () {
+            lastKeputusan = 'Ditolak';
+        });
+    }
+    if (btnSah) {
+        btnSah.addEventListener('click', function () {
+            lastKeputusan = 'Disetujui';
+        });
+    }
+    if (catatanEl) {
+        catatanEl.addEventListener('input', function () {
+            if (catatanEl.value.trim() !== '') {
+                resetErrorValidasiPresensi();
+            }
+        });
+    }
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            const keputusan = (e.submitter && e.submitter.value) ? e.submitter.value : lastKeputusan;
+            if (keputusan === 'Ditolak' && (!catatanEl || catatanEl.value.trim() === '')) {
+                e.preventDefault();
+                tampilkanNotifValidasiPresensi('Harap isi catatan penolakan terlebih dahulu jika ingin menolak foto presensi.');
+            }
+        });
+    }
+});
 </script>
 
 <?php include __DIR__ . '/../../includes/footer.php'; ?>
