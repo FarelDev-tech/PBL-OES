@@ -4,6 +4,7 @@ function bukaPopup(popupId) {
     if (el) {
         el.style.display = 'flex';
         el.classList.add('show');
+        syncCustomSelects(el);
     }
 }
 
@@ -155,8 +156,165 @@ function initSidebarToggle() {
     });
 }
 
+// Custom dropdown ringan untuk select.form-select (Jobsheet 05 DOM Manipulation)
+function syncCustomSelects(root) {
+    const scope = root || document;
+    scope.querySelectorAll('.oes-select-wrap').forEach(function (wrap) {
+        if (typeof wrap._syncOesSelect === 'function') {
+            wrap._syncOesSelect();
+        }
+    });
+}
+
+function closeAllCustomSelects(exceptWrap) {
+    document.querySelectorAll('.oes-select-wrap.is-open').forEach(function (wrap) {
+        if (wrap === exceptWrap) return;
+        wrap.classList.remove('is-open', 'open-up');
+        const trigger = wrap.querySelector('.oes-select-trigger');
+        if (trigger) {
+            trigger.setAttribute('aria-expanded', 'false');
+        }
+    });
+}
+
+function initCustomSelects() {
+    const selects = document.querySelectorAll('select.form-select');
+    if (!selects.length) return;
+
+    selects.forEach(function (select) {
+        if (select.multiple || select.dataset.oesSelectInit === '1') return;
+        select.dataset.oesSelectInit = '1';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'oes-select-wrap';
+        if (select.classList.contains('w-full') || select.closest('.form-group')) {
+            wrap.classList.add('oes-select-full');
+        }
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'oes-select-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'oes-select-label';
+
+        const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        chevron.setAttribute('viewBox', '0 0 24 24');
+        chevron.setAttribute('fill', 'none');
+        chevron.setAttribute('stroke', 'currentColor');
+        chevron.setAttribute('stroke-width', '2');
+        chevron.setAttribute('aria-hidden', 'true');
+        chevron.setAttribute('class', 'oes-select-chevron');
+        chevron.innerHTML = '<polyline points="6 9 12 15 18 9"/>';
+
+        trigger.appendChild(labelSpan);
+        trigger.appendChild(chevron);
+
+        const menu = document.createElement('div');
+        menu.className = 'oes-select-menu';
+        menu.setAttribute('role', 'listbox');
+
+        select.parentNode.insertBefore(wrap, select);
+        wrap.appendChild(select);
+        wrap.appendChild(trigger);
+        wrap.appendChild(menu);
+        select.classList.add('oes-select-native');
+        select.tabIndex = -1;
+
+        function buildOptions() {
+            menu.innerHTML = '';
+            const currentOpt = select.options[select.selectedIndex] || select.options[0];
+            labelSpan.textContent = currentOpt ? currentOpt.textContent.trim() : '';
+            trigger.disabled = select.disabled;
+
+            Array.from(select.options).forEach(function (opt) {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'oes-select-option';
+                item.setAttribute('role', 'option');
+                item.disabled = opt.disabled;
+
+                const isSelected = (opt.value === select.value);
+                if (isSelected) {
+                    item.classList.add('is-selected');
+                    item.setAttribute('aria-selected', 'true');
+                }
+
+                const textEl = document.createElement('span');
+                textEl.textContent = opt.textContent.trim();
+                item.appendChild(textEl);
+
+                if (isSelected) {
+                    const check = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                    check.setAttribute('viewBox', '0 0 24 24');
+                    check.setAttribute('fill', 'none');
+                    check.setAttribute('stroke', 'currentColor');
+                    check.setAttribute('stroke-width', '2.4');
+                    check.setAttribute('aria-hidden', 'true');
+                    check.setAttribute('class', 'oes-select-check');
+                    check.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+                    item.appendChild(check);
+                }
+
+                item.addEventListener('click', function () {
+                    if (opt.disabled) return;
+                    const changed = (select.value !== opt.value);
+                    select.value = opt.value;
+                    buildOptions();
+                    closeAllCustomSelects();
+                    if (changed) {
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                });
+
+                menu.appendChild(item);
+            });
+        }
+
+        wrap._syncOesSelect = buildOptions;
+        buildOptions();
+
+        select.addEventListener('change', buildOptions);
+
+        trigger.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (select.disabled) return;
+
+            const willOpen = !wrap.classList.contains('is-open');
+            closeAllCustomSelects(wrap);
+
+            if (willOpen) {
+                buildOptions();
+                const rect = trigger.getBoundingClientRect();
+                const spaceBelow = window.innerHeight - rect.bottom;
+                wrap.classList.toggle('open-up', spaceBelow < 220 && rect.top > spaceBelow);
+                wrap.classList.add('is-open');
+                trigger.setAttribute('aria-expanded', 'true');
+            } else {
+                wrap.classList.remove('is-open', 'open-up');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.oes-select-wrap')) {
+            closeAllCustomSelects();
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeAllCustomSelects();
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     initSidebarToggle();
+    initCustomSelects();
 
     const avatarBtn = document.getElementById('topbar-avatar-btn');
     const dropdown  = document.getElementById('profile-dropdown');
