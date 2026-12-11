@@ -51,7 +51,8 @@ if (!$isAdmin && $jabatanDiProker !== 'Koordinator') {
     exit;
 }
 
-$activeProker = $prokerModel->getById($selectedProkerId);
+$activeProker     = $prokerModel->getById($selectedProkerId);
+$isProkerReadOnly = ($activeProker && in_array($activeProker['status_proker'] ?? '', ['Selesai', 'Nonaktif'], true));
 
 $semuaKegiatan = $prokerModel->getKegiatan($selectedProkerId);
 $kegiatanDivisi = $isAdmin ? $semuaKegiatan : array_filter($semuaKegiatan, function ($k) use ($idDivisiKoor) {
@@ -68,11 +69,19 @@ include __DIR__ . '/../../includes/header.php';
             Kelola sesi rapat dan kegiatan presensi untuk <strong><?php echo e($namaDivisiKoor ?: 'Divisi Anda'); ?></strong>.
         </p>
     </div>
+    <?php if (!$isProkerReadOnly): ?>
     <button type="button" class="btn btn-primary" onclick="bukaPopup('modal-tambah-sesi')">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         Tambah Sesi Kegiatan
     </button>
+    <?php endif; ?>
 </div>
+
+<?php if ($isProkerReadOnly): ?>
+    <div class="alert-box-neutral mb-5" style="font-size: 12px; background-color: var(--oes-warning-bg); color: var(--oes-warning-text); border: 1px solid var(--oes-warning-border);">
+        Program kerja ini berstatus <strong><?php echo e($activeProker['status_proker']); ?></strong>. Sesi presensi hanya dapat dilihat (mode baca saja).
+    </div>
+<?php endif; ?>
 
 <div class="bg-white border border-oes-neutral-200 rounded-2xl shadow-xs overflow-hidden">
     <div class="w-full overflow-x-auto">
@@ -87,13 +96,15 @@ include __DIR__ . '/../../includes/header.php';
                     <th class="py-3.5 px-5">Tempat / Link</th>
                     <th class="py-3.5 px-5">Bobot Poin</th>
                     <th class="py-3.5 px-5">Status Detail</th>
+                    <?php if (!$isProkerReadOnly): ?>
                     <th class="py-3.5 px-5">Aksi</th>
+                    <?php endif; ?>
                 </tr>
             </thead>
             <tbody class="divide-y divide-oes-neutral-200 text-sm">
                 <?php if (empty($kegiatanDivisi)): ?>
                     <tr>
-                        <td colspan="9" class="py-10 px-5 text-center text-oes-neutral-500">
+                        <td colspan="<?php echo $isProkerReadOnly ? 8 : 9; ?>" class="py-10 px-5 text-center text-oes-neutral-500">
                             Belum ada kegiatan yang dibuat oleh Admin untuk proker/divisi ini.
                         </td>
                     </tr>
@@ -134,6 +145,7 @@ include __DIR__ . '/../../includes/header.php';
                                     <span class="oes-badge badge-success">Siap Presensi</span>
                                 <?php endif; ?>
                             </td>
+                            <?php if (!$isProkerReadOnly): ?>
                             <td class="py-4 px-5">
                                 <div class="inline-flex items-center gap-2">
                                     <button type="button" class="btn <?php echo $belumLengkap ? 'btn-primary' : 'btn-outline'; ?> btn-sm"
@@ -148,12 +160,15 @@ include __DIR__ . '/../../includes/header.php';
                                             ], JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'>
                                         <?php echo $belumLengkap ? 'Lengkapi' : 'Ubah'; ?>
                                     </button>
+                                    <?php if ($isAdmin): ?>
                                     <button type="button" class="btn btn-danger-outline btn-sm"
                                             onclick="konfirmasiHapusKegiatan(<?php echo (int) $k['id_kegiatan']; ?>, <?php echo htmlspecialchars(json_encode($k['nama_kegiatan']), ENT_QUOTES, 'UTF-8'); ?>)">
                                         Hapus
                                     </button>
+                                    <?php endif; ?>
                                 </div>
                             </td>
+                            <?php endif; ?>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -172,7 +187,7 @@ include __DIR__ . '/../../includes/header.php';
             <button type="button" class="popup-close-btn modal-close-btn" onclick="tutupPopup('modal-tambah-sesi')">&times;</button>
         </div>
 
-        <form method="post" action="proses.php" onsubmit="return validasiFormSesi(this)">
+        <form method="post" action="proses.php" novalidate onsubmit="return validasiFormSesi(this)">
             <?php echo csrfField(); ?>
             <input type="hidden" name="action" value="tambah_kegiatan">
             <input type="hidden" name="proker_id" value="<?php echo (int) $selectedProkerId; ?>">
@@ -251,7 +266,7 @@ include __DIR__ . '/../../includes/header.php';
             <button type="button" class="popup-close-btn modal-close-btn" onclick="tutupPopup('modal-atur-jadwal')">&times;</button>
         </div>
 
-        <form method="post" action="proses.php" onsubmit="return validasiFormSesi(this)">
+        <form method="post" action="proses.php" novalidate onsubmit="return validasiFormSesi(this)">
             <?php echo csrfField(); ?>
             <input type="hidden" name="action" value="update_jadwal_kegiatan">
             <input type="hidden" name="id_kegiatan" id="jadwal-id-kegiatan">
@@ -301,52 +316,108 @@ include __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 
+<?php if ($isAdmin): ?>
 <form method="post" action="proses.php" id="form-hapus-kegiatan" style="display:none;">
     <?php echo csrfField(); ?>
     <input type="hidden" name="action" value="hapus_kegiatan">
     <input type="hidden" name="proker_id" value="<?php echo (int) $selectedProkerId; ?>">
     <input type="hidden" name="id_kegiatan" id="hapus-keg-id" value="">
 </form>
+<?php endif; ?>
 
 <script>
-function validasiFormSesi(form) {
-    const inputTgl = form.querySelector('input[name="tanggal"]');
-    if (!inputTgl) return true;
-    inputTgl.style.borderColor = '';
-    const parent = inputTgl.closest('.form-group');
-    let errEl = parent ? parent.querySelector('.err-tanggal-inline') : null;
-    if (!errEl && parent) {
+function tambahSatuMenit(hhmm) {
+    if (!hhmm || !/^\d{2}:\d{2}/.test(hhmm)) return '';
+    const parts = hhmm.split(':');
+    const total = parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10) + 1;
+    if (total >= 1440) return '23:59';
+    const h = String(Math.floor(total / 60)).padStart(2, '0');
+    const m = String(total % 60).padStart(2, '0');
+    return h + ':' + m;
+}
+
+function setFieldInlineErrorSesi(inputEl, cls, msg) {
+    if (!inputEl) return;
+    inputEl.style.borderColor = msg ? 'var(--oes-danger-text)' : '';
+    const parent = inputEl.closest('.form-group');
+    if (!parent) return;
+    let errEl = parent.querySelector('.' + cls);
+    if (!errEl && msg) {
         errEl = document.createElement('div');
-        errEl.className = 'err-tanggal-inline text-xs text-oes-danger-text';
+        errEl.className = cls + ' text-xs text-oes-danger-text';
         errEl.style.marginTop = '4px';
         parent.appendChild(errEl);
     }
     if (errEl) {
-        errEl.style.display = 'none';
-        errEl.textContent = '';
+        errEl.textContent = msg || '';
+        errEl.style.display = msg ? 'block' : 'none';
+    }
+}
+
+document.querySelectorAll('form input[name="jam_mulai"]').forEach(function (inMulai) {
+    const form = inMulai.closest('form');
+    const inSelesai = form ? form.querySelector('input[name="jam_selesai"]') : null;
+    if (!inSelesai) return;
+    const syncMin = function () {
+        inSelesai.min = tambahSatuMenit(inMulai.value);
+        setFieldInlineErrorSesi(inMulai, 'err-jam-inline', '');
+        setFieldInlineErrorSesi(inSelesai, 'err-jam-inline', '');
+    };
+    inMulai.addEventListener('change', syncMin);
+    inMulai.addEventListener('input', syncMin);
+    inSelesai.addEventListener('input', function () {
+        setFieldInlineErrorSesi(inSelesai, 'err-jam-inline', '');
+    });
+    if (inMulai.value) syncMin();
+});
+
+function validasiFormSesi(form) {
+    const inputTgl = form.querySelector('input[name="tanggal"]');
+    if (inputTgl) {
+        setFieldInlineErrorSesi(inputTgl, 'err-tanggal-inline', '');
+        if (inputTgl.value) {
+            const val = inputTgl.value;
+            const min = inputTgl.min;
+            const max = inputTgl.max;
+            let msg = '';
+            if (min && val < min) {
+                msg = 'Tanggal kegiatan tidak boleh sebelum tanggal mulai program kerja (' + min + ').';
+            } else if (max && val > max) {
+                msg = 'Tanggal kegiatan tidak boleh melewati tanggal selesai program kerja (' + max + ').';
+            }
+            if (msg) {
+                setFieldInlineErrorSesi(inputTgl, 'err-tanggal-inline', msg);
+                inputTgl.focus();
+                return false;
+            }
+        }
     }
 
-    if (inputTgl.value) {
-        const val = inputTgl.value;
-        const min = inputTgl.min;
-        const max = inputTgl.max;
-        let msg = '';
-        if (min && val < min) {
-            msg = 'Tanggal kegiatan tidak boleh sebelum tanggal mulai program kerja (' + min + ').';
-        } else if (max && val > max) {
-            msg = 'Tanggal kegiatan tidak boleh melewati tanggal selesai program kerja (' + max + ').';
+    const inMulai   = form.querySelector('input[name="jam_mulai"]');
+    const inSelesai = form.querySelector('input[name="jam_selesai"]');
+    if (inMulai && inSelesai) {
+        setFieldInlineErrorSesi(inMulai, 'err-jam-inline', '');
+        setFieldInlineErrorSesi(inSelesai, 'err-jam-inline', '');
+        const m = inMulai.value.trim();
+        const s = inSelesai.value.trim();
+        if (m === '') {
+            setFieldInlineErrorSesi(inMulai, 'err-jam-inline', 'Jam mulai wajib diisi.');
+            inMulai.focus();
+            return false;
         }
-        if (msg) {
-            inputTgl.style.borderColor = 'var(--oes-danger-text)';
-            if (errEl) {
-                errEl.textContent = msg;
-                errEl.style.display = 'block';
-            }
-            inputTgl.focus();
+        if (s === '') {
+            setFieldInlineErrorSesi(inSelesai, 'err-jam-inline', 'Jam selesai wajib diisi.');
+            inSelesai.focus();
+            return false;
+        }
+        if (s <= m) {
+            setFieldInlineErrorSesi(inSelesai, 'err-jam-inline', 'Jam selesai harus setelah jam mulai (' + m + ').');
+            inSelesai.focus();
             return false;
         }
     }
-    return true;
+
+    return form.reportValidity();
 }
 
 function konfirmasiHapusKegiatan(idKegiatan, namaKegiatan) {
@@ -367,8 +438,13 @@ function bukaModalAturJadwal(data) {
     document.getElementById('jadwal-id-kegiatan').value = data.id_kegiatan;
     document.getElementById('jadwal-subjudul').textContent = data.nama_kegiatan;
     document.getElementById('jadwal-tanggal').value = data.tanggal;
-    document.getElementById('jadwal-jam-mulai').value = data.jam_mulai;
-    document.getElementById('jadwal-jam-selesai').value = data.jam_selesai;
+    const inMulai   = document.getElementById('jadwal-jam-mulai');
+    const inSelesai = document.getElementById('jadwal-jam-selesai');
+    inMulai.value   = data.jam_mulai;
+    inSelesai.value = data.jam_selesai;
+    inSelesai.min   = tambahSatuMenit(inMulai.value);
+    setFieldInlineErrorSesi(inMulai, 'err-jam-inline', '');
+    setFieldInlineErrorSesi(inSelesai, 'err-jam-inline', '');
     document.getElementById('jadwal-mode').value = data.pelaksanaan || data.mode_kegiatan || 'Offline';
     document.getElementById('jadwal-tempat').value = data.tempat_atau_link;
     bukaPopup('modal-atur-jadwal');

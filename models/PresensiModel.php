@@ -10,6 +10,58 @@ class PresensiModel
         $this->conn = $db;
     }
 
+    // Cek apakah sesi presensi sedang berada pada jadwal/jam yang ditentukan
+    public function cekWaktuPresensi(array $sesi): array
+    {
+        if (($sesi['status_detail'] ?? '') === 'Belum Dilengkapi') {
+            return [
+                'bisa'   => false,
+                'status' => 'belum_dilengkapi',
+                'alasan' => 'Jadwal Belum Diatur Koordinator',
+            ];
+        }
+        if (($sesi['status_sesi'] ?? '') !== 'Dibuka') {
+            return [
+                'bisa'   => false,
+                'status' => 'ditutup',
+                'alasan' => 'Sesi Presensi Ditutup',
+            ];
+        }
+
+        $tgl        = trim((string) ($sesi['tanggal'] ?? ''));
+        $jamMulai   = trim((string) ($sesi['jam_mulai'] ?? ''));
+        $jamSelesai = trim((string) ($sesi['jam_selesai'] ?? ''));
+
+        if ($tgl !== '' && $jamMulai !== '') {
+            $now     = time();
+            $tsMulai = strtotime($tgl . ' ' . $jamMulai);
+            if ($tsMulai !== false && $now < $tsMulai) {
+                $labelMulai = function_exists('formatTanggal')
+                    ? formatTanggal($tgl) . ' • ' . formatJam($jamMulai)
+                    : $tgl . ' ' . $jamMulai;
+                return [
+                    'bisa'   => false,
+                    'status' => 'belum_mulai',
+                    'alasan' => 'Presensi Belum Dibuka (Mulai ' . $labelMulai . ')',
+                ];
+            }
+
+            if ($jamSelesai !== '') {
+                $tsSelesai = strtotime($tgl . ' ' . $jamSelesai);
+                if ($tsSelesai !== false && $tsMulai !== false && $tsSelesai >= $tsMulai && $now > $tsSelesai) {
+                    $labelSelesai = function_exists('formatJam') ? formatJam($jamSelesai) : $jamSelesai;
+                    return [
+                        'bisa'   => false,
+                        'status' => 'berakhir',
+                        'alasan' => 'Waktu Presensi Berakhir (' . $labelSelesai . ')',
+                    ];
+                }
+            }
+        }
+
+        return ['bisa' => true, 'status' => 'dibuka', 'alasan' => ''];
+    }
+
     public function getKegiatanUser(int $userId, int $prokerId = 0, string $jenisFilter = '', string $statusFilter = ''): array
     {
         $sql = "SELECT k.*, p.nama_proker, pp.jabatan AS jabatan_di_proker,

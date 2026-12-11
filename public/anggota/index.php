@@ -118,82 +118,27 @@ include __DIR__ . '/../../includes/header.php';
                                 <?php echo renderBadge($u['status_akun']); ?>
                             </td>
                             <td class="py-4 px-5">
-                                <div class="inline-flex items-center gap-2 flex-nowrap">
-                                    <button type="button" class="btn btn-outline btn-sm"
-                                            onclick='bukaModalKoreksiPoin(<?php echo json_encode([
-                                                "id_user" => (int) $u["id_user"],
-                                                "nama"    => $u["nama"],
-                                                "poin"    => (int) $u["total_poin"],
-                                            ], JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'>
-                                        Koreksi Poin
-                                    </button>
-
-                                    <?php if ($u['role'] !== 'super_admin' || $activeRole === 'super_admin'): ?>
-                                        <button type="button" class="btn btn-outline btn-sm"
-                                                onclick="bukaPopupKonfirmasi({
-                                                    judul: 'Reset Password ke NIM?',
-                                                    deskripsi: 'Password akun <?php echo e(addslashes($u['nama'])); ?> akan direset kembali menjadi NIM (<?php echo e(addslashes($u['nim'])); ?>).',
-                                                    action: 'proses.php',
-                                                    fields: { action: 'reset_password', id_user: <?php echo (int) $u['id_user']; ?> },
-                                                    teksTombol: 'Ya, Reset Password',
-                                                    berbahaya: false
-                                                })">
-                                            Reset Pass
-                                        </button>
-                                    <?php endif; ?>
-
-                                    <?php if (!$isDiriSendiri && $u['role'] !== 'super_admin'): ?>
-                                        <?php if ($u['role'] !== 'admin' || $activeRole === 'super_admin'): ?>
-                                            <button type="button" class="btn btn-outline btn-sm"
-                                                    onclick='bukaModalUbahRole(<?php echo json_encode([
-                                                        "id_user" => (int) $u["id_user"],
-                                                        "nama"    => $u["nama"],
-                                                        "role"    => $u["role"],
-                                                    ], JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'>
-                                                Role
-                                            </button>
-
-                                            <?php $targetStatus = $isNonaktif ? 'Aktif' : 'Nonaktif'; ?>
-                                            <button type="button" class="btn <?php echo $isNonaktif ? 'btn-primary' : 'btn-danger-outline'; ?> btn-sm"
-                                                    onclick="bukaPopupKonfirmasi({
-                                                        judul: '<?php echo $isNonaktif ? 'Aktifkan Akun?' : 'Nonaktifkan Akun?'; ?>',
-                                                        deskripsi: 'Status akun <?php echo e(addslashes($u['nama'])); ?> akan diubah menjadi <?php echo $targetStatus; ?>.',
-                                                        action: 'proses.php',
-                                                        fields: { action: 'toggle_status', id_user: <?php echo (int) $u['id_user']; ?>, status_baru: '<?php echo $targetStatus; ?>' },
-                                                        teksTombol: 'Ya, <?php echo $isNonaktif ? 'Aktifkan' : 'Nonaktifkan'; ?>',
-                                                        berbahaya: <?php echo $isNonaktif ? 'false' : 'true'; ?>
-                                                    })">
-                                                <?php echo $isNonaktif ? 'Aktifkan' : 'Nonaktifkan'; ?>
-                                            </button>
-                                        <?php endif; ?>
-
-                                        <?php if ($activeRole === 'super_admin' && $u['role'] === 'admin'): ?>
-                                            <button type="button" class="btn btn-danger-outline btn-sm"
-                                                    onclick="bukaPopupKonfirmasi({
-                                                        judul: 'Hapus Akun Admin?',
-                                                        deskripsi: 'Tindakan ini hanya dimiliki oleh Super Admin. Akun Admin <?php echo e(addslashes($u['nama'])); ?> akan dihapus permanen.',
-                                                        action: 'proses.php',
-                                                        fields: { action: 'hapus_admin', id_user: <?php echo (int) $u['id_user']; ?> },
-                                                        teksTombol: 'Ya, Hapus Admin',
-                                                        berbahaya: true
-                                                    })">
-                                                Hapus Admin
-                                            </button>
-                                        <?php elseif ($u['role'] === 'anggota' && in_array($activeRole, ['admin', 'super_admin'], true)): ?>
-                                            <button type="button" class="btn btn-danger-outline btn-sm"
-                                                    onclick="bukaPopupKonfirmasi({
-                                                        judul: 'Hapus Akun Anggota?',
-                                                        deskripsi: 'Akun Anggota <?php echo e(addslashes($u['nama'])); ?> (<?php echo e(addslashes($u['nim'])); ?>) akan dihapus secara permanen beserta data presensi dan kepanitiaan terkait.',
-                                                        action: 'proses.php',
-                                                        fields: { action: 'hapus_anggota', id_user: <?php echo (int) $u['id_user']; ?> },
-                                                        teksTombol: 'Ya, Hapus Anggota',
-                                                        berbahaya: true
-                                                    })">
-                                                Hapus Anggota
-                                            </button>
-                                        <?php endif; ?>
-                                    <?php endif; ?>
-                                </div>
+                                <?php
+                                $canResetPass       = ($u['role'] !== 'super_admin' || $activeRole === 'super_admin');
+                                $canEditRoleStatus  = (!$isDiriSendiri && $u['role'] !== 'super_admin' && ($u['role'] !== 'admin' || $activeRole === 'super_admin'));
+                                $canDeleteAdmin     = (!$isDiriSendiri && $activeRole === 'super_admin' && $u['role'] === 'admin');
+                                $canDeleteAnggota   = (!$isDiriSendiri && $u['role'] === 'anggota' && in_array($activeRole, ['admin', 'super_admin'], true));
+                                ?>
+                                <button type="button" class="btn btn-outline btn-sm"
+                                        onclick='bukaModalEditAnggota(<?php echo json_encode([
+                                            "id_user"              => (int) $u["id_user"],
+                                            "nama"                 => $u["nama"],
+                                            "nim"                  => $u["nim"],
+                                            "role"                 => $u["role"],
+                                            "status_akun"          => $u["status_akun"],
+                                            "poin"                 => (int) $u["total_poin"],
+                                            "can_reset_pass"       => $canResetPass,
+                                            "can_edit_role_status" => $canEditRoleStatus,
+                                            "can_delete_admin"     => $canDeleteAdmin,
+                                            "can_delete_anggota"   => $canDeleteAnggota,
+                                        ], JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'>
+                                    Edit
+                                </button>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -255,94 +200,181 @@ include __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 
-<div class="popup-backdrop modal-backdrop" id="modal-ubah-role">
-    <div class="popup-dialog modal-dialog" style="max-width: 420px;">
+<!-- Modal Terpadu Edit Anggota -->
+<div class="popup-backdrop modal-backdrop" id="modal-edit-anggota">
+    <div class="popup-dialog modal-dialog" style="max-width: 520px; max-height: 90vh; overflow-y: auto;">
         <div class="popup-header modal-header">
             <div>
-                <h3 class="popup-title modal-title">Ubah Peran Akun</h3>
-                <p class="popup-subtitle modal-subtitle" id="role-sub-nama"></p>
+                <h3 class="popup-title modal-title" id="edit-ang-judul">Kelola Anggota</h3>
+                <p class="popup-subtitle modal-subtitle" id="edit-ang-sub"></p>
             </div>
-            <button type="button" class="popup-close-btn modal-close-btn" onclick="tutupPopup('modal-ubah-role')">&times;</button>
+            <button type="button" class="popup-close-btn modal-close-btn" onclick="tutupPopup('modal-edit-anggota')">&times;</button>
         </div>
 
-        <form method="post" action="proses.php">
-            <?php echo csrfField(); ?>
-            <input type="hidden" name="action" value="ubah_role">
-            <input type="hidden" name="id_user" id="role-id-user">
-
-            <div class="form-group">
-                <label class="form-label">Pilih Role Baru</label>
-                <select name="role_baru" id="role-select-baru" class="form-select w-full">
-                    <option value="anggota">Anggota</option>
-                    <?php if ($activeRole === 'super_admin'): ?>
-                        <option value="admin">Admin</option>
-                    <?php endif; ?>
-                </select>
-            </div>
-
-            <div class="popup-footer modal-footer">
-                <button type="button" class="btn btn-outline" onclick="tutupPopup('modal-ubah-role')">Batal</button>
-                <button type="submit" class="btn btn-dark">Simpan Role</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<div class="popup-backdrop modal-backdrop" id="modal-koreksi-poin">
-    <div class="popup-dialog modal-dialog" style="max-width: 460px;">
-        <div class="popup-header modal-header">
-            <div>
-                <h3 class="popup-title modal-title">Koreksi Poin Anggota</h3>
-                <p class="popup-subtitle modal-subtitle" id="koreksi-sub-nama"></p>
-            </div>
-            <button type="button" class="popup-close-btn modal-close-btn" onclick="tutupPopup('modal-koreksi-poin')">&times;</button>
+        <div class="oes-tabs" style="margin-bottom: 16px;">
+            <button type="button" class="oes-tab active" id="tab-btn-akun" onclick="pindahTabEditAnggota('akun')">Akun &amp; Peran</button>
+            <button type="button" class="oes-tab" id="tab-btn-poin" onclick="pindahTabEditAnggota('poin')">Koreksi Poin</button>
         </div>
 
-        <form method="post" action="proses.php">
-            <?php echo csrfField(); ?>
-            <input type="hidden" name="action" value="koreksi_poin">
-            <input type="hidden" name="id_user" id="koreksi-id-user">
+        <!-- Tab 1: Akun, Peran, Status, Reset Password & Hapus -->
+        <div id="tab-panel-akun">
+            <div id="edit-akun-form-wrap">
+                <form method="post" action="proses.php">
+                    <?php echo csrfField(); ?>
+                    <input type="hidden" name="action" value="update_akun">
+                    <input type="hidden" name="id_user" id="edit-ang-id">
 
-            <div class="form-group">
-                <label class="form-label">Terkait Program Kerja</label>
-                <select name="id_proker" class="form-select w-full" required>
-                    <?php foreach ($prokerAktif as $pk): ?>
-                        <option value="<?php echo (int) $pk['id_proker']; ?>"><?php echo e($pk['nama_proker']); ?></option>
-                    <?php endforeach; ?>
-                </select>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label class="form-label">Role Sistem</label>
+                            <select name="role_baru" id="edit-ang-role" class="form-select w-full">
+                                <option value="anggota">Anggota</option>
+                                <?php if ($activeRole === 'super_admin'): ?>
+                                    <option value="admin">Admin</option>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Status Akun</label>
+                            <select name="status_baru" id="edit-ang-status" class="form-select w-full">
+                                <option value="Aktif">Aktif</option>
+                                <option value="Nonaktif">Nonaktif</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end mb-4">
+                        <button type="submit" class="btn btn-dark">Simpan Role &amp; Status</button>
+                    </div>
+                </form>
             </div>
 
-            <div class="form-group">
-                <label class="form-label">Nilai Perubahan Poin (Positif / Negatif)</label>
-                <input type="number" name="poin_delta" class="form-control w-full" placeholder="Contoh: 10 atau -5" required>
-                <div class="text-xs text-oes-neutral-500 mt-1">Gunakan tanda minus (-) untuk pengurangan poin.</div>
+            <div id="edit-akun-locked-note" style="display:none;" class="alert-box-neutral mb-4 text-xs">
+                Peran dan status akun ini tidak dapat diubah dari akun Anda.
             </div>
 
-            <div class="form-group">
-                <label class="form-label">Alasan / Keterangan Koreksi</label>
-                <textarea name="keterangan" class="form-control w-full" rows="2" placeholder="Contoh: Bonus apresiasi kepanitiaan terbaik..." required></textarea>
+            <div id="edit-akun-extra-wrap" class="border-t border-oes-neutral-200 pt-4 space-y-2.5">
+                <div class="text-xs font-semibold text-oes-neutral-500 uppercase tracking-wider mb-2">Keamanan &amp; Tindakan Akun</div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-edit-reset-pass" onclick="konfirmasiResetPasswordEdit()">
+                        Reset Password ke NIM
+                    </button>
+                    <button type="button" class="btn btn-danger-outline btn-sm" id="btn-edit-hapus-akun" onclick="konfirmasiHapusAkunEdit()" style="display:none;">
+                        Hapus Akun
+                    </button>
+                </div>
             </div>
+        </div>
 
-            <div class="popup-footer modal-footer">
-                <button type="button" class="btn btn-outline" onclick="tutupPopup('modal-koreksi-poin')">Batal</button>
-                <button type="submit" class="btn btn-dark">Simpan Koreksi</button>
-            </div>
-        </form>
+        <!-- Tab 2: Koreksi Poin -->
+        <div id="tab-panel-poin" style="display:none;">
+            <form method="post" action="proses.php">
+                <?php echo csrfField(); ?>
+                <input type="hidden" name="action" value="koreksi_poin">
+                <input type="hidden" name="id_user" id="koreksi-id-user">
+
+                <div class="form-group">
+                    <label class="form-label">Terkait Program Kerja</label>
+                    <select name="id_proker" class="form-select w-full" required>
+                        <?php foreach ($prokerAktif as $pk): ?>
+                            <option value="<?php echo (int) $pk['id_proker']; ?>"><?php echo e($pk['nama_proker']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Nilai Perubahan Poin (Positif / Negatif)</label>
+                    <input type="number" name="poin_delta" id="koreksi-poin-delta" class="form-control w-full" placeholder="Contoh: 10 atau -5" required>
+                    <div class="text-xs text-oes-neutral-500 mt-1">Gunakan tanda minus (-) untuk pengurangan poin.</div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Alasan / Keterangan Koreksi</label>
+                    <textarea name="keterangan" id="koreksi-keterangan" class="form-control w-full" rows="2" placeholder="Contoh: Bonus apresiasi kepanitiaan terbaik..." required></textarea>
+                </div>
+
+                <div class="popup-footer modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="tutupPopup('modal-edit-anggota')">Batal</button>
+                    <button type="submit" class="btn btn-dark">Simpan Koreksi</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
 <script>
-function bukaModalUbahRole(data) {
-    document.getElementById('role-id-user').value = data.id_user;
-    document.getElementById('role-sub-nama').textContent = data.nama;
-    document.getElementById('role-select-baru').value = data.role;
-    bukaPopup('modal-ubah-role');
+let activeEditAnggota = null;
+
+function pindahTabEditAnggota(tab) {
+    const isAkun = (tab === 'akun');
+    document.getElementById('tab-panel-akun').style.display = isAkun ? '' : 'none';
+    document.getElementById('tab-panel-poin').style.display = isAkun ? 'none' : '';
+    document.getElementById('tab-btn-akun').classList.toggle('active', isAkun);
+    document.getElementById('tab-btn-poin').classList.toggle('active', !isAkun);
 }
 
-function bukaModalKoreksiPoin(data) {
+function bukaModalEditAnggota(data) {
+    activeEditAnggota = data;
+    pindahTabEditAnggota('akun');
+
+    document.getElementById('edit-ang-judul').textContent = data.nama;
+    document.getElementById('edit-ang-sub').textContent = 'NIM: ' + data.nim + ' • Total Poin: ' + data.poin + ' poin';
+
+    document.getElementById('edit-ang-id').value     = data.id_user;
     document.getElementById('koreksi-id-user').value = data.id_user;
-    document.getElementById('koreksi-sub-nama').textContent = data.nama + ' — Saat ini: ' + data.poin + ' poin';
-    bukaPopup('modal-koreksi-poin');
+    document.getElementById('koreksi-poin-delta').value = '';
+    document.getElementById('koreksi-keterangan').value = '';
+
+    document.getElementById('edit-ang-role').value   = data.role;
+    document.getElementById('edit-ang-status').value = data.status_akun;
+
+    document.getElementById('edit-akun-form-wrap').style.display   = data.can_edit_role_status ? '' : 'none';
+    document.getElementById('edit-akun-locked-note').style.display = data.can_edit_role_status ? 'none' : '';
+
+    const btnReset = document.getElementById('btn-edit-reset-pass');
+    const btnHapus = document.getElementById('btn-edit-hapus-akun');
+    btnReset.style.display = data.can_reset_pass ? '' : 'none';
+
+    if (data.can_delete_admin || data.can_delete_anggota) {
+        btnHapus.style.display = '';
+        btnHapus.textContent = data.can_delete_admin ? 'Hapus Akun Admin' : 'Hapus Akun Anggota';
+    } else {
+        btnHapus.style.display = 'none';
+    }
+
+    document.getElementById('edit-akun-extra-wrap').style.display =
+        (data.can_reset_pass || data.can_delete_admin || data.can_delete_anggota) ? '' : 'none';
+
+    bukaPopup('modal-edit-anggota');
+}
+
+function konfirmasiResetPasswordEdit() {
+    if (!activeEditAnggota) return;
+    tutupPopup('modal-edit-anggota');
+    bukaPopupKonfirmasi({
+        judul: 'Reset Password ke NIM?',
+        deskripsi: 'Password akun ' + activeEditAnggota.nama + ' akan direset kembali menjadi NIM (' + activeEditAnggota.nim + ').',
+        action: 'proses.php',
+        fields: { action: 'reset_password', id_user: activeEditAnggota.id_user },
+        teksTombol: 'Ya, Reset Password',
+        berbahaya: false
+    });
+}
+
+function konfirmasiHapusAkunEdit() {
+    if (!activeEditAnggota) return;
+    tutupPopup('modal-edit-anggota');
+    const isHapusAdmin = !!activeEditAnggota.can_delete_admin;
+    bukaPopupKonfirmasi({
+        judul: isHapusAdmin ? 'Hapus Akun Admin?' : 'Hapus Akun Anggota?',
+        deskripsi: isHapusAdmin
+            ? 'Tindakan ini hanya dimiliki oleh Super Admin. Akun Admin ' + activeEditAnggota.nama + ' akan dihapus permanen.'
+            : 'Akun Anggota ' + activeEditAnggota.nama + ' (' + activeEditAnggota.nim + ') akan dihapus secara permanen beserta data presensi dan kepanitiaan terkait.',
+        action: 'proses.php',
+        fields: { action: isHapusAdmin ? 'hapus_admin' : 'hapus_anggota', id_user: activeEditAnggota.id_user },
+        teksTombol: isHapusAdmin ? 'Ya, Hapus Admin' : 'Ya, Hapus Anggota',
+        berbahaya: true
+    });
 }
 </script>
 
