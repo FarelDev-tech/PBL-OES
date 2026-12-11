@@ -109,6 +109,37 @@ function togglePasswordInput(inputId, btnEl) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    // Drawer Sidebar Responsive (Mobile & Tablet)
+    const sidebar        = document.getElementById('oes-sidebar');
+    const sidebarToggle  = document.getElementById('sidebar-toggle-btn');
+    const sidebarClose   = document.getElementById('sidebar-close-btn');
+    const sidebarOverlay = document.getElementById('sidebar-backdrop');
+
+    function setSidebarOpen(isOpen) {
+        if (!sidebar) return;
+        sidebar.classList.toggle('open', isOpen);
+        if (sidebarOverlay) sidebarOverlay.classList.toggle('show', isOpen);
+        if (sidebarToggle) sidebarToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        document.body.classList.toggle('sidebar-open-lock', isOpen);
+    }
+
+    if (sidebarToggle && sidebar) {
+        sidebarToggle.addEventListener('click', function () {
+            setSidebarOpen(!sidebar.classList.contains('open'));
+        });
+    }
+    if (sidebarClose) {
+        sidebarClose.addEventListener('click', function () { setSidebarOpen(false); });
+    }
+    if (sidebarOverlay) {
+        sidebarOverlay.addEventListener('click', function () { setSidebarOpen(false); });
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && sidebar && sidebar.classList.contains('open')) {
+            setSidebarOpen(false);
+        }
+    });
+
     const avatarBtn = document.getElementById('topbar-avatar-btn');
     const dropdown  = document.getElementById('profile-dropdown');
 

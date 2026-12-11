@@ -1867,3 +1867,352 @@ button, input, select, textarea {
 .text-oes-neutral-400 { color: #94a3b8; }
 .text-oes-neutral-600 { color: #475569; }
 .text-oes-neutral-800 { color: #1e293b; }
+
+/* =========================================================================
+   12. RESPONSIVE SHELL (DRAWER SIDEBAR) & HALAMAN VALIDASI (TABLET & MOBILE)
+   ========================================================================= */
+.sidebar-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sidebar-toggle-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--oes-neutral-200);
+    background-color: var(--oes-white);
+    color: var(--oes-primary-950);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease;
+}
+
+.sidebar-toggle-btn:hover {
+    background-color: var(--oes-neutral-100);
+}
+
+.sidebar-close-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--oes-white);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.sidebar-close-btn:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.5);
+    z-index: 35;
+}
+
+.sidebar-backdrop.show {
+    display: block;
+}
+
+body.sidebar-open-lock {
+    overflow: hidden;
+}
+
+/* Kartu Responsif Validasi Jobdesk & Validasi Presensi */
+.val-card-list {
+    display: none;
+}
+
+.val-card {
+    background-color: var(--oes-white);
+    border: 1px solid var(--oes-neutral-200);
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.val-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.val-card-heading {
+    min-width: 0;
+    flex: 1;
+}
+
+.val-card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--oes-neutral-900);
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.val-card-sub,
+.val-card-desc {
+    font-size: 12px;
+    color: var(--oes-neutral-500);
+    margin-top: 2px;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.val-card-poin {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--oes-primary-800);
+    background-color: var(--oes-primary-50);
+    border: 1px solid var(--oes-primary-100);
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    white-space: nowrap;
+}
+
+.val-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.val-card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    background-color: var(--oes-canvas-50);
+    border: 1px solid var(--oes-neutral-100);
+    border-radius: var(--radius-lg);
+}
+
+.val-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.val-meta-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--oes-neutral-500);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.val-meta-value {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--oes-neutral-800);
+    word-break: break-word;
+}
+
+.val-card-footer {
+    margin-top: auto;
+    padding-top: 4px;
+}
+
+.val-card-action-btn {
+    width: 100%;
+    min-height: 38px;
+    justify-content: center;
+}
+
+.val-card-not-ready {
+    display: block;
+    text-align: center;
+    font-size: 12px;
+    color: var(--oes-neutral-500);
+    background-color: var(--oes-neutral-100);
+    padding: 9px 12px;
+    border-radius: var(--radius-md);
+}
+
+.val-card-empty {
+    grid-column: 1 / -1;
+    background-color: var(--oes-white);
+    border: 1px solid var(--oes-neutral-200);
+    border-radius: var(--radius-xl);
+    padding: 36px 20px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--oes-neutral-500);
+}
+
+/* Tablet & layar <= 1024px */
+@media (max-width: 1024px) {
+    .oes-sidebar {
+        transform: translateX(-100%);
+        overflow-y: auto;
+        box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.45);
+    }
+
+    .oes-sidebar.open {
+        transform: translateX(0);
+    }
+
+    .sidebar-toggle-btn,
+    .sidebar-close-btn {
+        display: inline-flex;
+    }
+
+    .app-main {
+        margin-left: 0;
+    }
+
+    .oes-topbar {
+        padding: 0 20px;
+        gap: 12px;
+    }
+
+    .page-content {
+        padding: 20px;
+    }
+
+    .val-desktop-table {
+        display: none;
+    }
+
+    .val-card-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+/* Mobile <= 768px */
+@media (max-width: 768px) {
+    .oes-topbar {
+        height: 60px;
+        padding: 0 14px;
+    }
+
+    .topbar-left {
+        min-width: 0;
+        flex: 1;
+        gap: 10px;
+    }
+
+    .topbar-proker-pill {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+        padding: 6px 10px;
+    }
+
+    .topbar-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+    }
+
+    .topbar-right {
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    .topbar-user-name,
+    .topbar-divisi-badge {
+        display: none;
+    }
+
+    .page-content {
+        padding: 16px;
+    }
+
+    .val-page-header {
+        margin-bottom: 16px;
+    }
+
+    .val-page-header h1 {
+        font-size: 20px;
+        line-height: 1.3;
+    }
+
+    .val-filter-bar {
+        width: 100%;
+        margin-bottom: 16px;
+    }
+
+    .val-filter-select {
+        width: 100%;
+    }
+
+    .val-card-list {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .flash-banner {
+        top: 68px;
+        left: 14px;
+        right: 14px;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .popup-backdrop,
+    .modal-backdrop {
+        padding: 12px;
+    }
+
+    .val-modal-dialog {
+        padding: 18px;
+        border-radius: var(--radius-xl);
+        max-height: 92vh;
+    }
+
+    .val-modal-dialog .popup-title {
+        font-size: 17px;
+        line-height: 1.3;
+    }
+
+    #modal-validasi-presensi #val-foto {
+        max-height: 220px;
+    }
+}
+
+/* Mobile kecil <= 480px */
+@media (max-width: 480px) {
+    .topbar-role-badge {
+        display: none;
+    }
+
+    .val-modal-dialog .popup-footer {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-top: 18px;
+    }
+
+    .val-modal-dialog .popup-footer .btn {
+        width: 100%;
+        min-height: 42px;
+    }
+}

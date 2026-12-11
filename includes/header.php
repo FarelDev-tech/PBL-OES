@@ -68,12 +68,16 @@ if (!empty($activeProker) && isset($pdo) && !empty($_SESSION['user_id'])) {
 <body>
 <div class="app-layout">
     <?php include __DIR__ . '/sidebar.php'; ?>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
 
     <div class="app-main">
         <header class="oes-topbar">
             <div class="topbar-left">
+                <button type="button" id="sidebar-toggle-btn" class="sidebar-toggle-btn" aria-label="Buka Menu Navigasi" aria-controls="oes-sidebar" aria-expanded="false">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
                 <?php if (!empty($activeProker)): ?>
-                    <div class="form-select" style="display: inline-flex; align-items: center; cursor: default; user-select: none;">
+                    <div class="form-select topbar-proker-pill" style="display: inline-flex; align-items: center; cursor: default; user-select: none;">
                         Proker: <?php echo e($activeProker['nama_proker']); ?>
                     </div>
                 <?php else: ?>
@@ -85,18 +89,18 @@ if (!empty($activeProker) && isset($pdo) && !empty($_SESSION['user_id'])) {
                 <span class="topbar-user-name"><?php echo e($currentUser); ?></span>
 
                 <?php if ($badgeRole === 'koordinator'): ?>
-                    <span class="oes-badge badge-dark">Koordinator</span>
+                    <span class="oes-badge badge-dark topbar-role-badge">Koordinator</span>
                     <?php if (!empty($divisiLabel)): ?>
-                        <span class="oes-badge badge-neutral"><?php echo e($divisiLabel); ?></span>
+                        <span class="oes-badge badge-neutral topbar-divisi-badge"><?php echo e($divisiLabel); ?></span>
                     <?php endif; ?>
                 <?php elseif ($badgeRole === 'admin'): ?>
-                    <span class="oes-badge badge-dark">Admin</span>
+                    <span class="oes-badge badge-dark topbar-role-badge">Admin</span>
                 <?php elseif ($badgeRole === 'super_admin'): ?>
-                    <span class="oes-badge badge-primary-dark">Super Admin</span>
+                    <span class="oes-badge badge-primary-dark topbar-role-badge">Super Admin</span>
                 <?php else: ?>
-                    <span class="oes-badge badge-neutral">Anggota</span>
+                    <span class="oes-badge badge-neutral topbar-role-badge">Anggota</span>
                     <?php if (!empty($activeProker) && !empty($divisiLabel)): ?>
-                        <span class="oes-badge badge-outline"><?php echo e($divisiLabel); ?></span>
+                        <span class="oes-badge badge-outline topbar-divisi-badge"><?php echo e($divisiLabel); ?></span>
                     <?php endif; ?>
                 <?php endif; ?>
 
