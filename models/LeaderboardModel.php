@@ -2,8 +2,8 @@
 
 /**
  * Model Leaderboard OES.
- * Semua peringkat dihitung di PostgreSQL (SUM + RANK) dari tabel riwayat_poin,
- * sehingga selalu sinkron dengan poin yang sudah divalidasi (sp_validasi_presensi).
+ * Seluruh peringkat dihitung di PostgreSQL (SUM + RANK) dari tabel riwayat_poin,
+ * sehingga selalu sinkron dengan poin presensi dan jobdesk yang sudah divalidasi.
  */
 class LeaderboardModel
 {
@@ -14,14 +14,6 @@ class LeaderboardModel
         $this->pdo = $pdo;
     }
 
-    /** Daftar proker untuk dropdown filter. */
-    public function listProker(): array
-    {
-        return $this->pdo->query(
-            "SELECT id_proker, nama_proker, status_proker FROM proker ORDER BY tanggal_mulai DESC, id_proker DESC"
-        )->fetchAll();
-    }
-
     public function findProker(int $idProker): ?array
     {
         $stmt = $this->pdo->prepare("SELECT * FROM proker WHERE id_proker = :id");
@@ -30,24 +22,16 @@ class LeaderboardModel
     }
 
     /**
-     * Peringkat seluruh anggota aktif (role anggota/koordinator).
-     * - $idProker : bila diisi, hanya panitia proker tsb dan poin dari proker tsb.
-     * - $sebelum  : bila diisi (Y-m-d), hanya poin dengan tanggal < $sebelum
-     *               (dipakai untuk snapshot peringkat minggu lalu).
-     * Peringkat seri memakai RANK() (1,1,3), diurutkan total poin lalu nama.
+     * Peringkat keseluruhan seluruh anggota aktif (role anggota/koordinator).
+     * - $sebelum: bila diisi (Y-m-d), hanya poin dengan tanggal < $sebelum
+     *             (dipakai untuk snapshot peringkat awal minggu ini).
+     * Peringkat seri memakai RANK() (1, 1, 3), diurutkan total poin lalu nama.
      */
-    public function getPeringkat(?int $idProker = null, ?string $sebelum = null): array
+    public function getPeringkat(?string $sebelum = null): array
     {
-        $params = [];
-        $joinPanitia = '';
+        $params      = [];
         $joinRiwayat = 'LEFT JOIN riwayat_poin rp ON rp.id_user = u.id_user';
 
-        if ($idProker !== null) {
-            $joinPanitia = 'JOIN panitia_proker pp ON pp.id_user = u.id_user AND pp.id_proker = :pid_panitia';
-            $joinRiwayat .= ' AND rp.id_proker = :pid_riwayat';
-            $params['pid_panitia'] = $idProker;
-            $params['pid_riwayat'] = $idProker;
-        }
         if ($sebelum !== null) {
             $joinRiwayat .= ' AND rp.tanggal < :sebelum';
             $params['sebelum'] = $sebelum;
@@ -59,16 +43,15 @@ class LeaderboardModel
                 u.nim,
                 u.nama,
                 u.role,
-                COALESCE(SUM(rp.poin), 0)::int                                           AS total_poin,
-                COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber = 'Presensi'), 0)::int     AS poin_presensi,
-                COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber = 'Jobdesk'), 0)::int      AS poin_jobdesk,
-                COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber NOT IN ('Presensi','Jobdesk')), 0)::int AS poin_lainnya,
-                (COUNT(rp.id_riwayat) FILTER (WHERE rp.sumber = 'Jobdesk'))::int         AS kali_jobdesk,
-                (COUNT(rp.id_riwayat) FILTER (WHERE rp.sumber = 'Presensi'))::int        AS kali_presensi,
+                COALESCE(SUM(rp.poin), 0)::int                                                        AS total_poin,
+                COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber = 'Presensi'), 0)::int                  AS poin_presensi,
+                COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber = 'Jobdesk'), 0)::int                   AS poin_jobdesk,
+                COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber NOT IN ('Presensi', 'Jobdesk')), 0)::int AS poin_lainnya,
+                (COUNT(rp.id_riwayat) FILTER (WHERE rp.sumber = 'Jobdesk'))::int                      AS kali_jobdesk,
+                (COUNT(rp.id_riwayat) FILTER (WHERE rp.sumber = 'Presensi'))::int                     AS kali_presensi,
                 COALESCE(SUM(rp.poin) FILTER (WHERE rp.tanggal >= date_trunc('week', CURRENT_DATE)::date), 0)::int AS poin_minggu_ini,
-                (RANK() OVER (ORDER BY COALESCE(SUM(rp.poin), 0) DESC))::int             AS peringkat
+                (RANK() OVER (ORDER BY COALESCE(SUM(rp.poin), 0) DESC))::int                          AS peringkat
             FROM users u
-            $joinPanitia
             $joinRiwayat
             WHERE u.role IN ('anggota', 'koordinator')
               AND u.status_akun = 'Aktif'
@@ -82,21 +65,21 @@ class LeaderboardModel
     }
 
     /**
-     * Leaderboard + perubahan peringkat dibanding awal minggu ini
+     * Leaderboard beserta perubahan peringkat dibanding awal minggu ini
      * (positif = naik, negatif = turun, null = tidak ada pembanding).
      */
-    public function getPeringkatDenganTren(?int $idProker = null): array
+    public function getPeringkatDenganTren(): array
     {
-        $rows = $this->getPeringkat($idProker);
+        $rows       = $this->getPeringkat();
         $awalMinggu = date('Y-m-d', strtotime('monday this week'));
 
         $lalu = [];
-        foreach ($this->getPeringkat($idProker, $awalMinggu) as $r) {
+        foreach ($this->getPeringkat($awalMinggu) as $r) {
             $lalu[(int) $r['id_user']] = (int) $r['peringkat'];
         }
 
         foreach ($rows as &$r) {
-            $uid = (int) $r['id_user'];
+            $uid            = (int) $r['id_user'];
             $r['perubahan'] = isset($lalu[$uid]) ? $lalu[$uid] - (int) $r['peringkat'] : null;
         }
         unset($r);
@@ -106,24 +89,19 @@ class LeaderboardModel
 
     /**
      * Poin per minggu milik satu user untuk $jumlahMinggu minggu terakhir
-     * (minggu berjalan paling kanan). Minggu tanpa poin tetap muncul = 0.
+     * (minggu berjalan paling kanan). Minggu tanpa poin tetap muncul bernilai 0.
      * Hasil: [['label' => '24 Nov', 'poin' => 20, 'kumulatif' => 80], ...]
      */
-    public function getPoinMingguan(int $idUser, ?int $idProker = null, int $jumlahMinggu = 8): array
+    public function getPoinMingguan(int $idUser, int $jumlahMinggu = 8): array
     {
-        $senin   = strtotime('monday this week');
-        $mulai   = strtotime('-' . ($jumlahMinggu - 1) . ' weeks', $senin);
-        $params  = ['uid' => $idUser, 'dari' => date('Y-m-d', $mulai)];
-        $filter  = '';
-        if ($idProker !== null) {
-            $filter = 'AND id_proker = :pid';
-            $params['pid'] = $idProker;
-        }
+        $senin  = strtotime('monday this week');
+        $mulai  = strtotime('-' . ($jumlahMinggu - 1) . ' weeks', $senin);
+        $params = ['uid' => $idUser, 'dari' => date('Y-m-d', $mulai)];
 
         $stmt = $this->pdo->prepare("
             SELECT date_trunc('week', tanggal)::date AS minggu, SUM(poin)::int AS poin
             FROM riwayat_poin
-            WHERE id_user = :uid AND tanggal >= :dari $filter
+            WHERE id_user = :uid AND tanggal >= :dari
             GROUP BY 1
         ");
         $stmt->execute($params);
@@ -132,21 +110,22 @@ class LeaderboardModel
             $perMinggu[$r['minggu']] = (int) $r['poin'];
         }
 
-        // Poin sebelum rentang grafik, agar kumulatif akurat.
+        // Poin sebelum rentang grafik agar nilai kumulatif akurat.
         $stmt = $this->pdo->prepare("
-            SELECT COALESCE(SUM(poin), 0)::int FROM riwayat_poin
-            WHERE id_user = :uid AND tanggal < :dari $filter
+            SELECT COALESCE(SUM(poin), 0)::int
+            FROM riwayat_poin
+            WHERE id_user = :uid AND tanggal < :dari
         ");
         $stmt->execute($params);
         $kumulatif = (int) $stmt->fetchColumn();
 
-        $bulan = [1=>'Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+        $bulan = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         $hasil = [];
         for ($i = 0; $i < $jumlahMinggu; $i++) {
-            $ts   = strtotime("+$i weeks", $mulai);
-            $poin = $perMinggu[date('Y-m-d', $ts)] ?? 0;
+            $ts         = strtotime("+$i weeks", $mulai);
+            $poin       = $perMinggu[date('Y-m-d', $ts)] ?? 0;
             $kumulatif += $poin;
-            $hasil[] = [
+            $hasil[]    = [
                 'label'     => date('j', $ts) . ' ' . $bulan[(int) date('n', $ts)],
                 'poin'      => $poin,
                 'kumulatif' => $kumulatif,

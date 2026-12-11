@@ -1,6 +1,4 @@
 <?php
-// === DIAGNOSA SEMENTARA: hapus 3 baris ini setelah masalah ketemu ===
-ini_set('display_errors','1'); error_reporting(E_ALL); set_time_limit(10);
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/helpers.php';
 require_once __DIR__ . '/../../includes/csrf.php';
@@ -18,10 +16,9 @@ $presensiModel = new PresensiModel($pdo);
 $stats         = $presensiModel->getStatistikUser($userId);
 $globalSummary = $presensiModel->getDashboardSummary();
 
-// Data leaderboard (komponen baru: Top 3 + 5 peringkat berikutnya)
-$peringkat   = (new LeaderboardModel($pdo))->getPeringkatDenganTren();
-$isAdmin     = isAdminRole($currentRole);
-$namaCakupan = 'Semua Proker';
+// Data leaderboard (komponen ringkas: Top 3 + 5 peringkat berikutnya)
+$peringkat = (new LeaderboardModel($pdo))->getPeringkatDenganTren();
+$isAdmin   = isAdminRole($currentRole);
 
 $pageTitle    = 'Dashboard';
 $activeMenu   = 'dashboard';
@@ -97,7 +94,7 @@ include __DIR__ . '/../../includes/header.php';
 <div class="mb-8">
     <div class="mb-3">
         <h2 class="text-lg font-bold text-oes-neutral-900">Leaderboard Poin</h2>
-        <p class="text-xs text-oes-neutral-500 mt-1">Peringkat transparansi keaktifan anggota berdasarkan akumulasi presensi valid.</p>
+        <p class="text-xs text-oes-neutral-500 mt-1">Peringkat transparansi keaktifan anggota berdasarkan akumulasi presensi dan jobdesk valid.</p>
     </div>
     <?php
     $lbBatasBaris       = 5;
