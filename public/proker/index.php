@@ -21,13 +21,14 @@ $countPresensiWait = $presensiModel->getAntreanCount($activeRole, $currentUserId
 
 $viewMode     = ($_GET['view'] ?? '') === 'arsip' ? 'arsip' : 'aktif';
 $statusFilter = $_GET['status'] ?? '';
+$keyword      = trim($_GET['q'] ?? '');
 if ($statusFilter === 'Nonaktif') {
     $viewMode = 'arsip';
     $statusFilter = '';
 }
-$daftarProker = $prokerModel->getAll($statusFilter, false);
+$daftarProker = $prokerModel->getAll($statusFilter, false, $keyword);
 $countAktif   = count($prokerModel->getAll('', false));
-$arsipGrouped = $prokerModel->getArsipGroupedByPeriode();
+$arsipGrouped = $prokerModel->getArsipGroupedByPeriode($keyword);
 $countArsip   = $prokerModel->countArsip();
 
 $prokerUserMap = [];
@@ -65,13 +66,26 @@ include __DIR__ . '/../../includes/header.php';
 </div>
 
 <?php if ($viewMode === 'arsip'): ?>
+    <form method="get" action="" class="oes-filter-bar">
+        <input type="hidden" name="view" value="arsip">
+        <div class="relative w-full sm:flex-1 sm:min-w-[240px]">
+            <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-oes-neutral-500 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" name="q" class="w-full pl-10 pr-4 py-2 text-[13px] bg-white border border-oes-neutral-300 rounded-md text-oes-neutral-900 placeholder:text-oes-neutral-400 focus:outline-none focus:border-oes-primary-700 transition-colors" placeholder="Cari arsip proker, deskripsi, atau periode..." value="<?php echo e($keyword); ?>">
+        </div>
+        <?php if ($keyword !== ''): ?>
+            <a href="index.php?view=arsip" class="btn btn-outline">Reset</a>
+        <?php endif; ?>
+    </form>
+
     <?php if (empty($arsipGrouped)): ?>
         <div class="empty-state">
             <div class="empty-state-icon">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
             </div>
-            <div class="empty-state-title">Arsip Masih Kosong</div>
-            <div class="empty-state-desc">Program kerja yang dinonaktifkan akan tampil di sini, dikelompokkan berdasarkan periode kepengurusan.</div>
+            <div class="empty-state-title"><?php echo $keyword !== '' ? 'Arsip Tidak Ditemukan' : 'Arsip Masih Kosong'; ?></div>
+            <div class="empty-state-desc">
+                <?php echo $keyword !== '' ? 'Tidak ada arsip program kerja yang cocok dengan kata kunci "' . e($keyword) . '".' : 'Program kerja yang dinonaktifkan akan tampil di sini, dikelompokkan berdasarkan periode kepengurusan.'; ?>
+            </div>
         </div>
     <?php else: ?>
         <?php foreach ($arsipGrouped as $periodeLabel => $itemsPeriode): ?>
@@ -138,12 +152,21 @@ include __DIR__ . '/../../includes/header.php';
 
 <?php else: ?>
 <form method="get" action="" class="oes-filter-bar">
+    <div class="relative w-full sm:flex-1 sm:min-w-[240px]">
+        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-oes-neutral-500 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" name="q" class="w-full pl-10 pr-4 py-2 text-[13px] bg-white border border-oes-neutral-300 rounded-md text-oes-neutral-900 placeholder:text-oes-neutral-400 focus:outline-none focus:border-oes-primary-700 transition-colors" placeholder="Cari nama proker, deskripsi, atau periode..." value="<?php echo e($keyword); ?>">
+    </div>
+
     <select name="status" class="form-select" onchange="this.form.submit()">
         <option value="">Semua Proker Aktif</option>
         <option value="Berjalan" <?php echo $statusFilter === 'Berjalan' ? 'selected' : ''; ?>>Berjalan</option>
         <option value="Perencanaan" <?php echo $statusFilter === 'Perencanaan' ? 'selected' : ''; ?>>Perencanaan</option>
         <option value="Selesai" <?php echo $statusFilter === 'Selesai' ? 'selected' : ''; ?>>Selesai</option>
     </select>
+
+    <?php if ($keyword !== '' || $statusFilter !== ''): ?>
+        <a href="index.php" class="btn btn-outline">Reset</a>
+    <?php endif; ?>
 </form>
 
 <?php if (empty($daftarProker)): ?>
@@ -151,8 +174,10 @@ include __DIR__ . '/../../includes/header.php';
         <div class="empty-state-icon">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </div>
-        <div class="empty-state-title">Belum Ada Program Kerja</div>
-        <div class="empty-state-desc">Tidak ada program kerja aktif yang tercatat untuk filter ini.</div>
+        <div class="empty-state-title"><?php echo $keyword !== '' ? 'Program Kerja Tidak Ditemukan' : 'Belum Ada Program Kerja'; ?></div>
+        <div class="empty-state-desc">
+            <?php echo $keyword !== '' ? 'Tidak ada program kerja aktif yang cocok dengan kata kunci "' . e($keyword) . '".' : 'Tidak ada program kerja aktif yang tercatat untuk filter ini.'; ?>
+        </div>
     </div>
 <?php else: ?>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
