@@ -579,7 +579,10 @@ class JobdeskModel
             $bobotPoin = (int) ($job['bobot_poin'] ?? 0);
             if ($status === 'Disetujui' && $bobotPoin > 0) {
                 $stmtPenerima = $this->conn->prepare(
-                    "SELECT id_user FROM jobdesk_anggota WHERE id_jobdesk = :id"
+                    "SELECT ja.id_user
+                     FROM jobdesk_anggota ja
+                     JOIN users u ON u.id_user = ja.id_user AND u.role NOT IN ('admin', 'super_admin')
+                     WHERE ja.id_jobdesk = :id"
                 );
                 $stmtPenerima->execute(['id' => $idJobdesk]);
                 $penerimaIds = array_map('intval', $stmtPenerima->fetchAll(PDO::FETCH_COLUMN));
@@ -587,8 +590,10 @@ class JobdeskModel
                 // Jika belum ada penerima eksplisit di jobdesk_anggota, poin diberikan ke Koordinator divisi terkait
                 if (empty($penerimaIds) && !empty($job['id_divisi'])) {
                     $stmtKoor = $this->conn->prepare(
-                        "SELECT id_user FROM panitia_proker
-                         WHERE id_proker = :p AND id_divisi = :d AND jabatan = 'Koordinator'"
+                        "SELECT pp.id_user
+                         FROM panitia_proker pp
+                         JOIN users u ON u.id_user = pp.id_user AND u.role NOT IN ('admin', 'super_admin')
+                         WHERE pp.id_proker = :p AND pp.id_divisi = :d AND pp.jabatan = 'Koordinator'"
                     );
                     $stmtKoor->execute([
                         'p' => (int) $job['id_proker'],

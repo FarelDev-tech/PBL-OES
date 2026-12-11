@@ -137,7 +137,7 @@ if (isset($pdo) && in_array($currentRole, ['koordinator', 'admin', 'super_admin'
             <div class="sidebar-section-label">LAPORAN</div>
         </li>
         <li>
-            <a href="<?php echo e($basePath); ?>dashboard/index.php" class="sidebar-link <?php echo $activeMenu === 'leaderboard' ? 'active' : ''; ?>">
+            <a href="<?php echo e($basePath); ?>leaderboard/index.php" class="sidebar-link <?php echo $activeMenu === 'leaderboard' ? 'active' : ''; ?>">
                 <span class="sidebar-link-left">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                     <span>Leaderboard</span>
