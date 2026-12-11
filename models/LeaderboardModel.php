@@ -2,7 +2,7 @@
 
 /**
  * Model Leaderboard OES.
- * Seluruh peringkat dihitung di PostgreSQL (SUM + RANK) dari tabel riwayat_poin,
+ * Seluruh peringkat dihitung di PostgreSQL (SUM + ROW_NUMBER) dari tabel riwayat_poin,
  * sehingga selalu sinkron dengan poin presensi dan jobdesk yang sudah divalidasi.
  */
 class LeaderboardModel
@@ -19,7 +19,7 @@ class LeaderboardModel
      * Peringkat keseluruhan seluruh anggota aktif (role non-admin).
      * Peran 'koordinator' terdeteksi otomatis bila anggota sedang menjabat
      * Koordinator pada minimal satu program kerja berstatus 'Berjalan'.
-     * Peringkat seri memakai RANK() (1, 1, 3), diurutkan total poin lalu nama.
+     * Peringkat unik berurutan memakai ROW_NUMBER() diurutkan total poin lalu nama.
      */
     public function getPeringkat(): array
     {
@@ -45,7 +45,7 @@ class LeaderboardModel
                 COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber NOT IN ('Presensi', 'Jobdesk')), 0)::int AS poin_lainnya,
                 (COUNT(rp.id_riwayat) FILTER (WHERE rp.sumber = 'Jobdesk'))::int                      AS kali_jobdesk,
                 (COUNT(rp.id_riwayat) FILTER (WHERE rp.sumber = 'Presensi'))::int                     AS kali_presensi,
-                (RANK() OVER (ORDER BY COALESCE(SUM(rp.poin), 0) DESC))::int                          AS peringkat
+                (ROW_NUMBER() OVER (ORDER BY COALESCE(SUM(rp.poin), 0) DESC, u.nama ASC))::int         AS peringkat
             FROM users u
             LEFT JOIN {$this->table_name} rp ON rp.id_user = u.id_user
             WHERE u.role IN ('anggota', 'koordinator')
@@ -67,13 +67,13 @@ class LeaderboardModel
         $sql = "
             SELECT
                 u.id_user,
-                (RANK() OVER (ORDER BY COALESCE(SUM(rp.poin), 0) DESC))::int AS peringkat
+                (ROW_NUMBER() OVER (ORDER BY COALESCE(SUM(rp.poin), 0) DESC, u.nama ASC))::int AS peringkat
             FROM users u
             LEFT JOIN {$this->table_name} rp
                 ON rp.id_user = u.id_user AND rp.tanggal < :sebelum
             WHERE u.role IN ('anggota', 'koordinator')
               AND u.status_akun = 'Aktif'
-            GROUP BY u.id_user
+            GROUP BY u.id_user, u.nama
         ";
 
         $stmt = $this->conn->prepare($sql);
