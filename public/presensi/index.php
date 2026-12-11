@@ -36,11 +36,11 @@ include __DIR__ . '/../../includes/header.php';
 ?>
 
 <div class="mb-6">
-    <h1 class="text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Presensi Saya</h1>
+    <h1 class="text-xl sm:text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Presensi Saya</h1>
     <p class="text-sm text-oes-neutral-500">Catat kehadiran rapat dan kegiatan Hari-H dengan selfie kamera langsung dari perangkatmu.</p>
 </div>
 
-<form method="get" action="" class="flex flex-wrap items-center gap-3 mb-5">
+<form method="get" action="" class="oes-filter-bar">
     <?php if (count($daftarProkerUser) > 1): ?>
         <select name="proker_id" class="form-select" onchange="this.form.submit()">
             <?php foreach ($daftarProkerUser as $pku): ?>
@@ -94,9 +94,9 @@ include __DIR__ . '/../../includes/header.php';
             $bolehJadwal     = $cekWaktu['bisa'] || ($statusKartu === 'Ditolak' && ($cekWaktu['status'] ?? '') === 'berakhir' && ($k['status_sesi'] ?? '') === 'Dibuka');
             $bisaPresensi    = ($bolehJadwal && in_array($statusKartu, ['Belum Presensi', 'Ditolak'], true));
             ?>
-            <div class="bg-white border border-oes-neutral-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between gap-4">
+            <div class="bg-white border border-oes-neutral-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
                 <div>
-                    <div class="flex items-start justify-between gap-3 mb-2">
+                    <div class="flex flex-wrap items-start justify-between gap-2 sm:gap-3 mb-2">
                         <div>
                             <div class="text-base font-bold text-oes-neutral-900 mb-0.5"><?php echo e($k['nama_kegiatan']); ?></div>
                             <div class="text-xs text-oes-neutral-500 flex items-center gap-1.5 flex-wrap">
@@ -115,7 +115,7 @@ include __DIR__ . '/../../includes/header.php';
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3 mt-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3.5">
                         <div class="border border-oes-neutral-200 rounded-xl p-3 bg-oes-canvas-50">
                             <div class="text-[11px] font-medium text-oes-neutral-500 mb-0.5">Jadwal &amp; Jam</div>
                             <?php if ($belumDilengkapi): ?>
@@ -148,7 +148,7 @@ include __DIR__ . '/../../includes/header.php';
                     <?php if ($belumDilengkapi): ?>
                         <button type="button" class="btn btn-disabled btn-block" disabled>Jadwal Belum Diatur Koordinator</button>
                     <?php elseif ($statusKartu === 'Disetujui' || $statusKartu === 'Sah'): ?>
-                        <div class="flex justify-between items-center pt-3 border-t border-oes-neutral-200">
+                        <div class="oes-card-actions pt-3 border-t border-oes-neutral-200">
                             <span class="text-xs font-semibold text-emerald-700">
                                 &#10003; Presensi Disetujui (+<?php echo (int) $k['bobot_poin']; ?> poin)
                             </span>
@@ -162,7 +162,7 @@ include __DIR__ . '/../../includes/header.php';
                             </button>
                         </div>
                     <?php elseif ($statusKartu === 'Menunggu'): ?>
-                        <div class="flex justify-between items-center pt-3 border-t border-oes-neutral-200">
+                        <div class="oes-card-actions pt-3 border-t border-oes-neutral-200">
                             <span class="text-xs font-semibold text-amber-700">
                                 Menunggu Validasi <?php echo ($k['jabatan_di_proker'] === 'Koordinator') ? 'Admin' : 'Koordinator'; ?>
                             </span>
@@ -214,7 +214,7 @@ include __DIR__ . '/../../includes/header.php';
             <input type="hidden" name="proker_id" value="<?php echo (int) $selectedProkerId; ?>">
             <input type="hidden" name="foto_base64" id="input-foto-base64">
 
-            <div class="relative w-full h-[300px] bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center mb-3.5">
+            <div class="relative w-full h-[230px] sm:h-[300px] bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center mb-3.5">
                 <video id="video-kamera" autoplay playsinline class="w-full h-full object-cover hidden -scale-x-100"></video>
                 <canvas id="canvas-selfie" class="hidden"></canvas>
                 <img id="preview-selfie" src="" alt="Preview Selfie" class="w-full h-full object-cover hidden">

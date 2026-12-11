@@ -28,6 +28,6 @@
     </div>
 </div>
 
-<script src="<?php echo e($basePath); ?>assets/js/app.js"></script>
+<script src="<?php echo e($basePath); ?>assets/js/app.js?v=<?php echo @filemtime(__DIR__ . '/../public/assets/js/app.js') ?: 1; ?>"></script>
 </body>
 </html>

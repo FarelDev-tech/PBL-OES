@@ -29,20 +29,20 @@ $prokerAktif   = $prokerModel->getAll('Berjalan');
 include __DIR__ . '/../../includes/header.php';
 ?>
 
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+<div class="oes-page-head">
     <div>
-        <h1 class="text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Kelola Anggota</h1>
+        <h1 class="text-xl sm:text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Kelola Anggota</h1>
         <p class="text-sm text-oes-neutral-500">Manajemen akun fungsionaris, penetapan peran, status aktif, reset password, dan koreksi poin.</p>
     </div>
     <div>
-        <button type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-oes-primary-950 hover:bg-oes-primary-900 text-white text-sm font-medium transition-colors cursor-pointer" onclick="bukaPopup('modal-tambah-anggota')">
+        <button type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-oes-primary-950 hover:bg-oes-primary-900 text-white text-sm font-medium transition-colors cursor-pointer" onclick="bukaPopup('modal-tambah-anggota')">
             + Tambah Anggota
         </button>
     </div>
 </div>
 
-<form method="get" action="" class="flex flex-wrap items-center gap-3 mb-5">
-    <div class="relative flex-1 min-w-[240px]">
+<form method="get" action="" class="oes-filter-bar">
+    <div class="relative w-full sm:flex-1 sm:min-w-[240px]">
         <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-oes-neutral-500 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input type="text" name="q" class="w-full pl-10 pr-4 py-2 text-[13px] bg-white border border-oes-neutral-300 rounded-md text-oes-neutral-900 placeholder:text-oes-neutral-400 focus:outline-none focus:border-oes-primary-700 transition-colors" placeholder="Cari nama, NIM, atau email..." value="<?php echo e($keyword); ?>">
     </div>

@@ -21,13 +21,14 @@ $countPresensiWait = $presensiModel->getAntreanCount($activeRole, $currentUserId
 
 $viewMode     = ($_GET['view'] ?? '') === 'arsip' ? 'arsip' : 'aktif';
 $statusFilter = $_GET['status'] ?? '';
+$keyword      = trim($_GET['q'] ?? '');
 if ($statusFilter === 'Nonaktif') {
     $viewMode = 'arsip';
     $statusFilter = '';
 }
-$daftarProker = $prokerModel->getAll($statusFilter, false);
+$daftarProker = $prokerModel->getAll($statusFilter, false, $keyword);
 $countAktif   = count($prokerModel->getAll('', false));
-$arsipGrouped = $prokerModel->getArsipGroupedByPeriode();
+$arsipGrouped = $prokerModel->getArsipGroupedByPeriode($keyword);
 $countArsip   = $prokerModel->countArsip();
 
 $prokerUserMap = [];
@@ -41,14 +42,14 @@ if (!$isAdmin) {
 include __DIR__ . '/../../includes/header.php';
 ?>
 
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+<div class="oes-page-head">
     <div>
-        <h1 class="text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Program Kerja Organisasi</h1>
+        <h1 class="text-xl sm:text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Program Kerja Organisasi</h1>
         <p class="text-sm text-oes-neutral-500">Daftar program kerja dan kepanitiaan organisasi periode berjalan.</p>
     </div>
     <?php if ($isAdmin): ?>
         <div>
-            <button type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-oes-primary-950 hover:bg-oes-primary-900 text-white text-sm font-medium transition-colors cursor-pointer" onclick="bukaModalTambahProker()">
+            <button type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-oes-primary-950 hover:bg-oes-primary-900 text-white text-sm font-medium transition-colors cursor-pointer" onclick="bukaModalTambahProker()">
                 + Tambah Program Kerja
             </button>
         </div>
@@ -65,13 +66,26 @@ include __DIR__ . '/../../includes/header.php';
 </div>
 
 <?php if ($viewMode === 'arsip'): ?>
+    <form method="get" action="" class="oes-filter-bar">
+        <input type="hidden" name="view" value="arsip">
+        <div class="relative w-full sm:flex-1 sm:min-w-[240px]">
+            <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-oes-neutral-500 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" name="q" class="w-full pl-10 pr-4 py-2 text-[13px] bg-white border border-oes-neutral-300 rounded-md text-oes-neutral-900 placeholder:text-oes-neutral-400 focus:outline-none focus:border-oes-primary-700 transition-colors" placeholder="Cari arsip proker, deskripsi, atau periode..." value="<?php echo e($keyword); ?>">
+        </div>
+        <?php if ($keyword !== ''): ?>
+            <a href="index.php?view=arsip" class="btn btn-outline">Reset</a>
+        <?php endif; ?>
+    </form>
+
     <?php if (empty($arsipGrouped)): ?>
         <div class="empty-state">
             <div class="empty-state-icon">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
             </div>
-            <div class="empty-state-title">Arsip Masih Kosong</div>
-            <div class="empty-state-desc">Program kerja yang dinonaktifkan akan tampil di sini, dikelompokkan berdasarkan periode kepengurusan.</div>
+            <div class="empty-state-title"><?php echo $keyword !== '' ? 'Arsip Tidak Ditemukan' : 'Arsip Masih Kosong'; ?></div>
+            <div class="empty-state-desc">
+                <?php echo $keyword !== '' ? 'Tidak ada arsip program kerja yang cocok dengan kata kunci "' . e($keyword) . '".' : 'Program kerja yang dinonaktifkan akan tampil di sini, dikelompokkan berdasarkan periode kepengurusan.'; ?>
+            </div>
         </div>
     <?php else: ?>
         <?php foreach ($arsipGrouped as $periodeLabel => $itemsPeriode): ?>
@@ -89,8 +103,8 @@ include __DIR__ . '/../../includes/header.php';
                         $idPk = (int) $pk['id_proker'];
                         $infoKepanitiaan = $prokerUserMap[$idPk] ?? null;
                         ?>
-                        <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 hover:bg-oes-canvas-50 transition-colors">
-                            <div style="min-width: 240px; flex: 1;">
+                        <div class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4 hover:bg-oes-canvas-50 transition-colors">
+                            <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="text-sm font-semibold text-oes-neutral-900"><?php echo e($pk['nama_proker']); ?></span>
                                     <?php echo renderBadge('Nonaktif'); ?>
@@ -101,17 +115,17 @@ include __DIR__ . '/../../includes/header.php';
                                     <?php endif; ?>
                                 </div>
                                 <?php if (!empty($pk['deskripsi'])): ?>
-                                    <div class="text-xs text-oes-neutral-500 mt-0.5 truncate" style="max-width: 520px;"><?php echo e($pk['deskripsi']); ?></div>
+                                    <div class="text-xs text-oes-neutral-500 mt-0.5 truncate max-w-full sm:max-w-[520px]"><?php echo e($pk['deskripsi']); ?></div>
                                 <?php endif; ?>
                             </div>
 
-                            <div class="flex flex-wrap items-center gap-4 text-xs text-oes-neutral-600">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-oes-neutral-600">
                                 <span>📅 <?php echo formatTanggal($pk['tanggal_mulai']); ?> – <?php echo formatTanggal($pk['tanggal_selesai']); ?></span>
                                 <span>•</span>
                                 <span><?php echo (int) $pk['total_kegiatan']; ?> Kegiatan &middot; <?php echo (int) $pk['total_panitia']; ?> Panitia</span>
                             </div>
 
-                            <div class="inline-flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <a href="detail.php?id=<?php echo $idPk; ?>" class="btn btn-outline btn-sm">
                                     Lihat Histori
                                 </a>
@@ -137,13 +151,22 @@ include __DIR__ . '/../../includes/header.php';
     <?php endif; ?>
 
 <?php else: ?>
-<form method="get" action="" class="flex flex-wrap items-center gap-3 mb-5">
+<form method="get" action="" class="oes-filter-bar">
+    <div class="relative w-full sm:flex-1 sm:min-w-[240px]">
+        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-oes-neutral-500 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" name="q" class="w-full pl-10 pr-4 py-2 text-[13px] bg-white border border-oes-neutral-300 rounded-md text-oes-neutral-900 placeholder:text-oes-neutral-400 focus:outline-none focus:border-oes-primary-700 transition-colors" placeholder="Cari nama proker, deskripsi, atau periode..." value="<?php echo e($keyword); ?>">
+    </div>
+
     <select name="status" class="form-select" onchange="this.form.submit()">
         <option value="">Semua Proker Aktif</option>
         <option value="Berjalan" <?php echo $statusFilter === 'Berjalan' ? 'selected' : ''; ?>>Berjalan</option>
         <option value="Perencanaan" <?php echo $statusFilter === 'Perencanaan' ? 'selected' : ''; ?>>Perencanaan</option>
         <option value="Selesai" <?php echo $statusFilter === 'Selesai' ? 'selected' : ''; ?>>Selesai</option>
     </select>
+
+    <?php if ($keyword !== '' || $statusFilter !== ''): ?>
+        <a href="index.php" class="btn btn-outline">Reset</a>
+    <?php endif; ?>
 </form>
 
 <?php if (empty($daftarProker)): ?>
@@ -151,8 +174,10 @@ include __DIR__ . '/../../includes/header.php';
         <div class="empty-state-icon">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </div>
-        <div class="empty-state-title">Belum Ada Program Kerja</div>
-        <div class="empty-state-desc">Tidak ada program kerja aktif yang tercatat untuk filter ini.</div>
+        <div class="empty-state-title"><?php echo $keyword !== '' ? 'Program Kerja Tidak Ditemukan' : 'Belum Ada Program Kerja'; ?></div>
+        <div class="empty-state-desc">
+            <?php echo $keyword !== '' ? 'Tidak ada program kerja aktif yang cocok dengan kata kunci "' . e($keyword) . '".' : 'Tidak ada program kerja aktif yang tercatat untuk filter ini.'; ?>
+        </div>
     </div>
 <?php else: ?>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -161,9 +186,9 @@ include __DIR__ . '/../../includes/header.php';
             $idPk = (int) $pk['id_proker'];
             $infoKepanitiaan = $prokerUserMap[$idPk] ?? null;
             ?>
-            <div class="bg-white border border-oes-neutral-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between gap-4">
+            <div class="bg-white border border-oes-neutral-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
                 <div>
-                    <div class="flex items-start justify-between gap-3 mb-2">
+                    <div class="flex flex-wrap items-start justify-between gap-2 sm:gap-3 mb-2">
                         <div>
                             <div class="text-base font-bold text-oes-neutral-900 mb-0.5"><?php echo e($pk['nama_proker']); ?></div>
                             <div class="text-xs text-oes-neutral-500">Periode <?php echo e($pk['periode'] ?? '2026/2027'); ?></div>
@@ -185,7 +210,7 @@ include __DIR__ . '/../../includes/header.php';
                         </p>
                     <?php endif; ?>
 
-                    <div class="grid grid-cols-2 gap-3 mt-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
                         <div class="border border-oes-neutral-200 rounded-xl p-3 bg-oes-canvas-50">
                             <div class="text-[11px] font-medium text-oes-neutral-500 mb-0.5">Rentang Pelaksanaan</div>
                             <div class="text-[13px] font-semibold text-oes-neutral-900"><?php echo formatTanggal($pk['tanggal_mulai']); ?></div>
@@ -199,13 +224,13 @@ include __DIR__ . '/../../includes/header.php';
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between gap-2.5 pt-3.5 border-t border-oes-neutral-200">
+                <div class="oes-card-actions pt-3.5 border-t border-oes-neutral-200">
                     <a href="detail.php?id=<?php echo $idPk; ?>" class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-oes-primary-800 hover:bg-oes-primary-950 text-white text-xs font-medium transition-colors">
                         Lihat Detail &amp; Kepanitiaan
                     </a>
 
                     <?php if ($isAdmin): ?>
-                        <div class="inline-flex items-center gap-2">
+                        <div class="inline-flex items-center gap-2 flex-wrap">
                             <button type="button" class="btn btn-outline btn-sm"
                                     onclick='bukaModalEditProker(<?php echo json_encode([
                                         "id_proker"       => $idPk,

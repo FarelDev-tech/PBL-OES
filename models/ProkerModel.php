@@ -10,7 +10,7 @@ class ProkerModel
         $this->conn = $db;
     }
 
-    public function getAll(string $statusFilter = '', bool $includeNonaktif = false): array
+    public function getAll(string $statusFilter = '', bool $includeNonaktif = false, string $keyword = ''): array
     {
         $sql = "WITH rekap_kegiatan AS (
                     SELECT id_proker, COUNT(*) AS total_kegiatan FROM sesi_presensi GROUP BY id_proker
@@ -24,12 +24,21 @@ class ProkerModel
                 FROM {$this->table_name} p
                 LEFT JOIN rekap_kegiatan rk ON p.id_proker = rk.id_proker
                 LEFT JOIN rekap_panitia rp ON p.id_proker = rp.id_proker";
-        $params = [];
+        $conditions = [];
+        $params     = [];
         if (!empty($statusFilter)) {
-            $sql .= " WHERE p.status_proker = :status";
+            $conditions[]     = "p.status_proker = :status";
             $params['status'] = $statusFilter;
         } elseif (!$includeNonaktif) {
-            $sql .= " WHERE p.status_proker <> 'Nonaktif'";
+            $conditions[] = "p.status_proker <> 'Nonaktif'";
+        }
+        $keyword = trim($keyword);
+        if ($keyword !== '') {
+            $conditions[] = "(p.nama_proker ILIKE :kw OR COALESCE(p.deskripsi, '') ILIKE :kw OR p.periode ILIKE :kw)";
+            $params['kw'] = '%' . $keyword . '%';
+        }
+        if (!empty($conditions)) {
+            $sql .= " WHERE " . implode(' AND ', $conditions);
         }
         $sql .= " ORDER BY CASE WHEN p.status_proker = 'Berjalan' THEN 0 WHEN p.status_proker = 'Perencanaan' THEN 1 WHEN p.status_proker = 'Selesai' THEN 2 ELSE 3 END, p.id_proker DESC";
         $stmt = $this->conn->prepare($sql);
@@ -37,9 +46,9 @@ class ProkerModel
         return $stmt->fetchAll();
     }
 
-    public function getArsipGroupedByPeriode(): array
+    public function getArsipGroupedByPeriode(string $keyword = ''): array
     {
-        $rows = $this->getAll('Nonaktif', true);
+        $rows = $this->getAll('Nonaktif', true, $keyword);
         usort($rows, function (array $a, array $b) {
             $cmp = strcmp((string) ($b['periode'] ?? ''), (string) ($a['periode'] ?? ''));
             if ($cmp !== 0) {
