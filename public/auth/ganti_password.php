@@ -22,8 +22,8 @@ $tujuanRedirect = '../dashboard/index.php';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ganti Password — Sistem OES</title>
-    <link rel="stylesheet" href="../assets/css/tailwind.css">
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/tailwind.css?v=<?php echo @filemtime(__DIR__ . '/../assets/css/tailwind.css') ?: 1; ?>">
+    <link rel="stylesheet" href="../assets/css/style.css?v=<?php echo @filemtime(__DIR__ . '/../assets/css/style.css') ?: 1; ?>">
     <style>
         .strength-bars {
             display: flex;
@@ -49,7 +49,9 @@ $tujuanRedirect = '../dashboard/index.php';
         }
         .strength-meta {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
+            gap: 4px;
             font-size: 11px;
             color: var(--oes-neutral-500);
             margin-bottom: 12px;
@@ -97,7 +99,7 @@ $tujuanRedirect = '../dashboard/index.php';
         <div class="auth-brand">
             <span class="auth-brand-name">Organization Engagement System</span>
         </div>
-        <div>
+        <div class="auth-topbar-actions">
             <a href="logout.php" class="btn btn-outline btn-sm" style="padding: 6px 14px; font-size: 13px;">
                 Keluar
             </a>
@@ -119,7 +121,7 @@ $tujuanRedirect = '../dashboard/index.php';
             </div>
 
             <!-- Right Form Card -->
-            <div class="auth-card" style="max-width: 440px;">
+            <div class="auth-card">
                 <?php if ($isSuccess): ?>
                     <h2 class="auth-card-title">Password Berhasil Diubah</h2>
                     <p class="auth-card-sub" style="margin-bottom: 20px;">Kredensial baru Anda telah tersimpan dengan aman.</p>
