@@ -1,10 +1,8 @@
 <?php
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/helpers.php';
-require_once __DIR__ . '/../../includes/csrf.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../models/PresensiModel.php';
-require_once __DIR__ . '/../../models/ProkerModel.php';
 require_once __DIR__ . '/../../models/LeaderboardModel.php';
 
 requireLogin();
@@ -33,7 +31,7 @@ include __DIR__ . '/../../includes/header.php';
     <p class="text-sm text-oes-neutral-500 mt-1">Pantau keaktifan presensi kehadiran dan perolehan poin kontribusimu di organisasi.</p>
 </div>
 
-<?php if (isAdminRole($currentRole)): ?>
+<?php if ($isAdmin): ?>
 <div class="mb-8">
     <div class="flex items-center justify-between mb-3">
         <h2 class="text-xs font-bold text-oes-neutral-500 uppercase tracking-wider">Ringkasan Eksekutif Organisasi (Materialized View)</h2>
@@ -91,7 +89,7 @@ include __DIR__ . '/../../includes/header.php';
 </div>
 
 <!-- Leaderboard (Top 3 + ringkasan; versi lengkap di halaman Leaderboard) -->
-<div class="mb-8">
+<section class="mb-8" aria-label="Ringkasan Leaderboard">
     <div class="mb-3">
         <h2 class="text-lg font-bold text-oes-neutral-900">Leaderboard Poin</h2>
         <p class="text-xs text-oes-neutral-500 mt-1">Peringkat transparansi keaktifan anggota berdasarkan akumulasi presensi dan jobdesk valid.</p>
@@ -101,7 +99,7 @@ include __DIR__ . '/../../includes/header.php';
     $lbLinkSelengkapnya = $basePath . 'leaderboard/index.php';
     include __DIR__ . '/../../includes/leaderboard_podium.php';
     ?>
-</div>
+</section>
 
 <?php
 include __DIR__ . '/../../includes/footer.php';

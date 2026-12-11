@@ -7,61 +7,83 @@
  */
 class LeaderboardModel
 {
-    private PDO $pdo;
+    private PDO $conn;
+    private string $table_name = 'riwayat_poin';
 
-    public function __construct(PDO $pdo)
+    public function __construct(PDO $db)
     {
-        $this->pdo = $pdo;
-    }
-
-    public function findProker(int $idProker): ?array
-    {
-        $stmt = $this->pdo->prepare("SELECT * FROM proker WHERE id_proker = :id");
-        $stmt->execute(['id' => $idProker]);
-        return $stmt->fetch() ?: null;
+        $this->conn = $db;
     }
 
     /**
-     * Peringkat keseluruhan seluruh anggota aktif (role anggota/koordinator).
-     * - $sebelum: bila diisi (Y-m-d), hanya poin dengan tanggal < $sebelum
-     *             (dipakai untuk snapshot peringkat awal minggu ini).
+     * Peringkat keseluruhan seluruh anggota aktif (role non-admin).
+     * Peran 'koordinator' terdeteksi otomatis bila anggota sedang menjabat
+     * Koordinator pada minimal satu program kerja berstatus 'Berjalan'.
      * Peringkat seri memakai RANK() (1, 1, 3), diurutkan total poin lalu nama.
      */
-    public function getPeringkat(?string $sebelum = null): array
+    public function getPeringkat(): array
     {
-        $params      = [];
-        $joinRiwayat = 'LEFT JOIN riwayat_poin rp ON rp.id_user = u.id_user';
-
-        if ($sebelum !== null) {
-            $joinRiwayat .= ' AND rp.tanggal < :sebelum';
-            $params['sebelum'] = $sebelum;
-        }
-
         $sql = "
             SELECT
                 u.id_user,
                 u.nim,
                 u.nama,
-                u.role,
+                CASE
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM panitia_proker pp
+                        JOIN proker p ON p.id_proker = pp.id_proker
+                        WHERE pp.id_user = u.id_user
+                          AND pp.jabatan = 'Koordinator'
+                          AND p.status_proker = 'Berjalan'
+                    ) THEN 'koordinator'
+                    ELSE u.role
+                END AS role,
                 COALESCE(SUM(rp.poin), 0)::int                                                        AS total_poin,
                 COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber = 'Presensi'), 0)::int                  AS poin_presensi,
                 COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber = 'Jobdesk'), 0)::int                   AS poin_jobdesk,
                 COALESCE(SUM(rp.poin) FILTER (WHERE rp.sumber NOT IN ('Presensi', 'Jobdesk')), 0)::int AS poin_lainnya,
                 (COUNT(rp.id_riwayat) FILTER (WHERE rp.sumber = 'Jobdesk'))::int                      AS kali_jobdesk,
                 (COUNT(rp.id_riwayat) FILTER (WHERE rp.sumber = 'Presensi'))::int                     AS kali_presensi,
-                COALESCE(SUM(rp.poin) FILTER (WHERE rp.tanggal >= date_trunc('week', CURRENT_DATE)::date), 0)::int AS poin_minggu_ini,
                 (RANK() OVER (ORDER BY COALESCE(SUM(rp.poin), 0) DESC))::int                          AS peringkat
             FROM users u
-            $joinRiwayat
+            LEFT JOIN {$this->table_name} rp ON rp.id_user = u.id_user
             WHERE u.role IN ('anggota', 'koordinator')
               AND u.status_akun = 'Aktif'
             GROUP BY u.id_user, u.nim, u.nama, u.role
             ORDER BY total_poin DESC, u.nama ASC
         ";
 
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute($params);
+        $stmt = $this->conn->query($sql);
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Snapshot ringan peringkat seluruh anggota aktif sebelum tanggal tertentu
+     * (hanya mengembalikan peta [id_user => peringkat] untuk perbandingan tren).
+     */
+    private function getSnapshotPeringkat(string $sebelum): array
+    {
+        $sql = "
+            SELECT
+                u.id_user,
+                (RANK() OVER (ORDER BY COALESCE(SUM(rp.poin), 0) DESC))::int AS peringkat
+            FROM users u
+            LEFT JOIN {$this->table_name} rp
+                ON rp.id_user = u.id_user AND rp.tanggal < :sebelum
+            WHERE u.role IN ('anggota', 'koordinator')
+              AND u.status_akun = 'Aktif'
+            GROUP BY u.id_user
+        ";
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute(['sebelum' => $sebelum]);
+
+        $snapshot = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $snapshot[(int) $row['id_user']] = (int) $row['peringkat'];
+        }
+        return $snapshot;
     }
 
     /**
@@ -72,11 +94,7 @@ class LeaderboardModel
     {
         $rows       = $this->getPeringkat();
         $awalMinggu = date('Y-m-d', strtotime('monday this week'));
-
-        $lalu = [];
-        foreach ($this->getPeringkat($awalMinggu) as $r) {
-            $lalu[(int) $r['id_user']] = (int) $r['peringkat'];
-        }
+        $lalu       = $this->getSnapshotPeringkat($awalMinggu);
 
         foreach ($rows as &$r) {
             $uid            = (int) $r['id_user'];
@@ -98,35 +116,35 @@ class LeaderboardModel
         $mulai  = strtotime('-' . ($jumlahMinggu - 1) . ' weeks', $senin);
         $params = ['uid' => $idUser, 'dari' => date('Y-m-d', $mulai)];
 
-        $stmt = $this->pdo->prepare("
+        $stmt = $this->conn->prepare("
             SELECT date_trunc('week', tanggal)::date AS minggu, SUM(poin)::int AS poin
-            FROM riwayat_poin
+            FROM {$this->table_name}
             WHERE id_user = :uid AND tanggal >= :dari
             GROUP BY 1
         ");
         $stmt->execute($params);
+
         $perMinggu = [];
         foreach ($stmt->fetchAll() as $r) {
             $perMinggu[$r['minggu']] = (int) $r['poin'];
         }
 
         // Poin sebelum rentang grafik agar nilai kumulatif akurat.
-        $stmt = $this->pdo->prepare("
+        $stmtKumulatif = $this->conn->prepare("
             SELECT COALESCE(SUM(poin), 0)::int
-            FROM riwayat_poin
+            FROM {$this->table_name}
             WHERE id_user = :uid AND tanggal < :dari
         ");
-        $stmt->execute($params);
-        $kumulatif = (int) $stmt->fetchColumn();
+        $stmtKumulatif->execute($params);
+        $kumulatif = (int) $stmtKumulatif->fetchColumn();
 
-        $bulan = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         $hasil = [];
         for ($i = 0; $i < $jumlahMinggu; $i++) {
             $ts         = strtotime("+$i weeks", $mulai);
             $poin       = $perMinggu[date('Y-m-d', $ts)] ?? 0;
             $kumulatif += $poin;
             $hasil[]    = [
-                'label'     => date('j', $ts) . ' ' . $bulan[(int) date('n', $ts)],
+                'label'     => date('j', $ts) . ' ' . namaBulanSingkat((int) date('n', $ts)),
                 'poin'      => $poin,
                 'kumulatif' => $kumulatif,
             ];

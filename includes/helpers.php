@@ -13,17 +13,23 @@ function formatPoin($angka)
     return number_format((int) $angka, 0, ',', '.');
 }
 
+// Nama bulan singkat Bahasa Indonesia (1..12)
+function namaBulanSingkat(int $bulan): string
+{
+    $bulanIndo = [
+        1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
+        5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
+        9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+    ];
+    return $bulanIndo[$bulan] ?? '';
+}
+
 // Format tanggal Indonesia singkat (contoh: 2026-10-26 -> 26 Okt 2026)
 function formatTanggal($tanggal, $denganHari = false)
 {
     if (empty($tanggal)) {
         return 'Belum diatur';
     }
-    $bulanIndo = [
-        1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
-        5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
-        9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des'
-    ];
     $hariIndo = [
         'Sunday'    => 'Minggu',
         'Monday'    => 'Senin',
@@ -40,7 +46,7 @@ function formatTanggal($tanggal, $denganHari = false)
     }
 
     $tgl = (int) date('j', $ts);
-    $bln = $bulanIndo[(int) date('n', $ts)] ?? '';
+    $bln = namaBulanSingkat((int) date('n', $ts));
     $thn = date('Y', $ts);
 
     if ($denganHari) {
@@ -135,6 +141,33 @@ function labelRole($role)
         'super_admin' => 'Super Admin',
     ];
     return $map[$role] ?? ucfirst((string) $role);
+}
+
+// Format angka peringkat ordinal (1st, 2nd, 3rd, 4th, ...)
+function formatOrdinal(int $peringkat): string
+{
+    if ($peringkat % 100 >= 11 && $peringkat % 100 <= 13) {
+        return $peringkat . 'th';
+    }
+    return $peringkat . ([1 => 'st', 2 => 'nd', 3 => 'rd'][$peringkat % 10] ?? 'th');
+}
+
+// Kelas warna avatar leaderboard berbasis ID pengguna
+function kelasAvatarLeaderboard(int $userId): string
+{
+    return 'lb-avatar-' . ($userId % 6);
+}
+
+// Render HTML indikator perubahan tren peringkat leaderboard
+function renderTrenPeringkat(?int $perubahan): string
+{
+    if ($perubahan === null || $perubahan === 0) {
+        return '<span class="lb-trend lb-trend-flat">–</span>';
+    }
+    if ($perubahan > 0) {
+        return '<span class="lb-trend lb-trend-up">▲ ' . $perubahan . '</span>';
+    }
+    return '<span class="lb-trend lb-trend-down">▼ ' . abs($perubahan) . '</span>';
 }
 
 // Flash Message Session
