@@ -98,9 +98,17 @@ button, input, select, textarea {
     top: 0;
     left: 0;
     bottom: 0;
-    z-index: 40;
+    z-index: 45;
     padding: 18px 16px 24px 16px;
+    overflow-y: auto;
     transition: transform 0.25s ease;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 }
 
 .sidebar-brand {
@@ -112,6 +120,45 @@ button, input, select, textarea {
     font-weight: 700;
     letter-spacing: 0.3px;
     color: var(--oes-white);
+    text-decoration: none;
+}
+
+.sidebar-brand-text {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--oes-white);
+    letter-spacing: 0.4px;
+}
+
+.sidebar-close-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background-color: transparent;
+    color: var(--oes-white);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.sidebar-close-btn:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.45);
+    z-index: 40;
+}
+
+.sidebar-backdrop.show {
+    display: block;
 }
 
 .sidebar-brand-icon {
@@ -243,19 +290,54 @@ button, input, select, textarea {
 .topbar-left {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
+    min-width: 0;
+}
+
+.topbar-hamburger {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--oes-neutral-200);
+    background-color: var(--oes-white);
+    color: var(--oes-neutral-900);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.topbar-hamburger:hover {
+    background-color: var(--oes-neutral-100);
+}
+
+.topbar-proker-tag {
+    display: inline-flex;
+    align-items: center;
+    cursor: default;
+    user-select: none;
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .topbar-title {
     font-size: 15px;
     font-weight: 600;
     color: var(--oes-neutral-900);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .topbar-right {
     display: flex;
     align-items: center;
     gap: 12px;
+    flex-shrink: 0;
     position: relative;
 }
 
@@ -304,6 +386,19 @@ button, input, select, textarea {
 
 .profile-dropdown.show {
     display: block;
+}
+
+.profile-dropdown-user {
+    display: none;
+    padding: 8px 12px 10px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid var(--oes-neutral-200);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--oes-neutral-900);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .profile-dropdown a {
@@ -1550,8 +1645,57 @@ button, input, select, textarea {
     color: var(--oes-white);
 }
 
-/* RESPONSIVE */
+/* =========================================================================
+   UTILITAS RESPONSIVE BERSAMA TIM (Siap Pakai untuk Semua Halaman OES)
+   ========================================================================= */
+.oes-page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+}
+
+.oes-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.oes-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* RESPONSIVE GLOBAL (Standar Breakpoint PWeb: Tablet <= 1024px, HP <= 768px & <= 480px) */
 @media (max-width: 1024px) {
+    .oes-sidebar {
+        transform: translateX(-100%);
+    }
+    .oes-sidebar.open {
+        transform: translateX(0);
+    }
+    .sidebar-close-btn {
+        display: inline-flex;
+    }
+    .topbar-hamburger {
+        display: inline-flex;
+    }
+    .app-main {
+        margin-left: 0;
+    }
+    .oes-topbar {
+        padding: 0 20px;
+    }
+    .page-content {
+        padding: 24px 20px;
+    }
     .kanban-board {
         grid-template-columns: repeat(2, 1fr);
     }
@@ -1564,14 +1708,42 @@ button, input, select, textarea {
 }
 
 @media (max-width: 768px) {
-    .oes-sidebar {
-        transform: translateX(-100%);
+    .oes-topbar {
+        height: 60px;
+        padding: 0 16px;
+        gap: 10px;
     }
-    .oes-sidebar.open {
-        transform: translateX(0);
+    .topbar-user-name {
+        display: none;
     }
-    .app-main {
-        margin-left: 0;
+    .profile-dropdown-user {
+        display: block;
+    }
+    .topbar-proker-tag {
+        max-width: 180px;
+        font-size: 12px;
+        padding: 6px 10px;
+    }
+    .page-content {
+        padding: 16px;
+    }
+    .page-title {
+        font-size: 22px;
+    }
+    .oes-page-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+    .oes-page-head > .btn,
+    .oes-page-head > div > .btn,
+    .oes-page-head > div > button {
+        width: 100%;
+    }
+    .oes-filter-bar > select,
+    .oes-filter-bar > .form-select,
+    .oes-filter-bar > .btn {
+        width: 100%;
     }
     .kanban-board {
         grid-template-columns: 1fr;
@@ -1579,11 +1751,40 @@ button, input, select, textarea {
     .form-row-2 {
         grid-template-columns: 1fr;
     }
+    .modal-dialog,
+    .popup-dialog {
+        padding: 20px;
+        border-radius: var(--radius-xl);
+    }
+    .modal-footer,
+    .popup-footer {
+        gap: 8px;
+        margin-top: 18px;
+    }
+    .flash-banner {
+        top: 70px;
+        left: 16px;
+        right: 16px;
+        min-width: 0;
+        max-width: none;
+    }
     .auth-topbar,
     .auth-hero,
     .auth-footer {
         padding-left: 20px;
         padding-right: 20px;
+    }
+}
+
+@media (max-width: 480px) {
+    .topbar-divisi-badge {
+        display: none;
+    }
+    .topbar-proker-tag {
+        max-width: 140px;
+    }
+    .topbar-right {
+        gap: 8px;
     }
 }
 
@@ -1675,9 +1876,17 @@ button, input, select, textarea {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     background-color: var(--oes-neutral-100);
     padding: 5px;
     border-radius: var(--radius-lg);
+}
+
+.oes-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .oes-tab,

@@ -62,9 +62,9 @@ $kegiatanDivisi = $isAdmin ? $semuaKegiatan : array_filter($semuaKegiatan, funct
 include __DIR__ . '/../../includes/header.php';
 ?>
 
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+<div class="oes-page-head">
     <div>
-        <h1 class="text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Kelola Jadwal &amp; Sesi Presensi</h1>
+        <h1 class="text-xl sm:text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Kelola Jadwal &amp; Sesi Presensi</h1>
         <p class="text-sm text-oes-neutral-500">
             Kelola sesi rapat dan kegiatan presensi untuk <strong><?php echo e($namaDivisiKoor ?: 'Divisi Anda'); ?></strong>.
         </p>

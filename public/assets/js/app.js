@@ -108,7 +108,56 @@ function togglePasswordInput(inputId, btnEl) {
     }
 }
 
+// Toggle sidebar drawer untuk layar tablet dan smartphone (Jobsheet 05 & 12 PWeb)
+function initSidebarToggle() {
+    const sidebar   = document.getElementById('oes-sidebar');
+    const toggleBtn = document.getElementById('btn-toggle-sidebar');
+    const closeBtn  = document.getElementById('btn-close-sidebar');
+    const backdrop  = document.getElementById('sidebar-backdrop');
+
+    if (!sidebar || !toggleBtn) return;
+
+    function setSidebarState(isOpen) {
+        sidebar.classList.toggle('open', isOpen);
+        if (backdrop) {
+            backdrop.classList.toggle('show', isOpen);
+        }
+        toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+
+    toggleBtn.addEventListener('click', function () {
+        const willOpen = !sidebar.classList.contains('open');
+        setSidebarState(willOpen);
+    });
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', function () {
+            setSidebarState(false);
+        });
+    }
+
+    if (backdrop) {
+        backdrop.addEventListener('click', function () {
+            setSidebarState(false);
+        });
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+            setSidebarState(false);
+        }
+    });
+
+    window.addEventListener('resize', function () {
+        if (window.innerWidth > 1024 && sidebar.classList.contains('open')) {
+            setSidebarState(false);
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
+    initSidebarToggle();
+
     const avatarBtn = document.getElementById('topbar-avatar-btn');
     const dropdown  = document.getElementById('profile-dropdown');
 

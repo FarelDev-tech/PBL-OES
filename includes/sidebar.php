@@ -18,9 +18,12 @@ if (isset($pdo) && in_array($currentRole, ['koordinator', 'admin', 'super_admin'
 }
 ?>
 <aside class="oes-sidebar" id="oes-sidebar">
-    <a href="<?php echo e($basePath); ?>dashboard/index.php" class="sidebar-brand" style="text-decoration: none;">
-        <span style="font-size: 20px; font-weight: 700; color: var(--oes-white); letter-spacing: 0.4px;">Sistem OES</span>
-    </a>
+    <div class="sidebar-header">
+        <a href="<?php echo e($basePath); ?>dashboard/index.php" class="sidebar-brand">
+            <span class="sidebar-brand-text">Sistem OES</span>
+        </a>
+        <button type="button" id="btn-close-sidebar" class="sidebar-close-btn" aria-label="Tutup menu navigasi">&times;</button>
+    </div>
 
     <div class="sidebar-section-label">MENU</div>
     <ul class="sidebar-nav">

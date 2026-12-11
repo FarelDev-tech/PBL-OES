@@ -111,7 +111,7 @@ include __DIR__ . '/../../includes/header.php';
 
 <?php if ($activeTab === 'kegiatan'): ?>
     <div class="oes-card" style="padding: 0; overflow: hidden; margin-bottom: 24px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--oes-neutral-200); flex-wrap: wrap; gap: 12px;">
+        <div class="oes-card-actions" style="padding: 16px 20px; border-bottom: 1px solid var(--oes-neutral-200);">
             <div>
                 <h2 class="section-title">Daftar Kegiatan Proker</h2>
                 <div style="font-size: 12px; color: var(--oes-neutral-500);">
@@ -401,7 +401,7 @@ include __DIR__ . '/../../includes/header.php';
     </div>
 
     <div class="oes-card" style="padding: 0; overflow: hidden; margin-bottom: 24px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--oes-neutral-200); flex-wrap: wrap; gap: 12px;">
+        <div class="oes-card-actions" style="padding: 16px 20px; border-bottom: 1px solid var(--oes-neutral-200);">
             <div>
                 <h2 class="section-title">Susunan Panitia Proker</h2>
                 <div style="font-size: 12px; color: var(--oes-neutral-500);">Daftar Koordinator dan Anggota divisi pada proker ini.</div>
