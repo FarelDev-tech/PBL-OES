@@ -2772,3 +2772,213 @@ button, input, select, textarea {
         display: none;
     }
 }
+
+
+/* =========================================================================
+   JOBDESK PROKER (tab di detail proker) + RESPONSIVE
+   Tanpa !important: spesifisitas dinaikkan lewat .oes-table.jd-table
+   ========================================================================= */
+.jd-card-head,
+.jd-filter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 1px solid var(--oes-neutral-200);
+}
+
+.jd-card-head {
+    padding: 18px 22px;
+}
+
+.jd-filter-row {
+    padding: 12px 22px;
+}
+
+.jd-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.oes-table td.jd-cell-title {
+    max-width: 280px;
+    white-space: normal;
+}
+
+.oes-table td.jd-cell-penerima {
+    max-width: 200px;
+    white-space: normal;
+}
+
+.oes-table td.jd-cell-poin {
+    font-weight: 700;
+    color: var(--oes-primary-800);
+}
+
+.oes-table td.jd-cell-actions {
+    text-align: right;
+}
+
+/* ---- Tablet (641px - 1024px) ---- */
+@media (min-width: 641px) and (max-width: 1024px) {
+    .oes-table.jd-table {
+        min-width: 0;
+    }
+
+    .oes-table.jd-table thead th,
+    .oes-table.jd-table tbody td {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .oes-table.jd-table tbody td {
+        white-space: normal;
+    }
+
+    .oes-table.jd-table .table-actions .btn {
+        white-space: nowrap;
+    }
+}
+
+/* ---- HP (<= 640px) ---- */
+@media (max-width: 640px) {
+    .jd-card-head {
+        padding: 14px 16px;
+    }
+
+    .jd-btn-add {
+        box-sizing: border-box;
+        display: flex;
+        width: 100%;
+        justify-content: center;
+        align-items: center;
+    }
+
+    /* Pill divisi bisa digeser, tombol "Tugas Saya" selebar layar */
+    .jd-filter-row {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px 16px;
+    }
+
+    .jd-pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+    }
+
+    .jd-pills > .btn {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    .jd-filter-row > .btn {
+        box-sizing: border-box;
+        width: 100%;
+        text-align: center;
+    }
+
+    /* Tabel -> kartu */
+    .oes-table.jd-table {
+        min-width: 0;
+        display: block;
+    }
+
+    .oes-table.jd-table thead {
+        display: none;
+    }
+
+    .oes-table.jd-table tbody {
+        display: block;
+    }
+
+    .oes-table.jd-table tbody tr {
+        display: block;
+        margin: 12px 14px;
+        border-radius: var(--radius-lg);
+        background-color: var(--oes-white);
+        box-shadow: 0 0 0 1px var(--oes-neutral-200);
+        overflow: hidden;
+    }
+
+    .oes-table.jd-table tbody tr:hover {
+        background-color: var(--oes-white);
+    }
+
+    .oes-table.jd-table tbody td,
+    .oes-table.jd-table tbody tr:last-child td {
+        display: block;
+        position: relative;
+        padding: 10px 14px 10px 118px;
+        border-bottom: 1px dashed var(--oes-neutral-200);
+        white-space: normal;
+        max-width: none;
+        text-align: left;
+    }
+
+    .oes-table.jd-table tbody td[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 14px;
+        top: 12px;
+        width: 92px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: var(--oes-neutral-500);
+    }
+
+    .oes-table.jd-table tbody tr td:last-child {
+        border-bottom: 0;
+    }
+
+    /* Judul = kepala kartu (tanpa label) */
+    .oes-table.jd-table tbody tr td.jd-cell-title {
+        padding: 12px 14px;
+        font-size: 14px;
+        background-color: var(--oes-canvas-50);
+        border-bottom: 1px solid var(--oes-neutral-200);
+    }
+
+    /* Aksi = tombol selebar kartu */
+    .oes-table.jd-table tbody tr td.jd-cell-actions {
+        padding: 10px 14px;
+        text-align: center;
+    }
+
+    .oes-table.jd-table .jd-cell-actions .table-actions {
+        display: flex;
+        width: 100%;
+    }
+
+    .oes-table.jd-table .jd-cell-actions .table-actions .btn {
+        flex: 1 1 0;
+        justify-content: center;
+        text-align: center;
+    }
+
+    /* Modal hampir full-screen, input 16px (cegah auto-zoom iOS) */
+    #modal-jobdesk {
+        padding: 10px;
+    }
+
+    #modal-jobdesk .modal-dialog {
+        padding: 18px 16px;
+        border-radius: var(--radius-xl);
+        max-height: calc(100vh - 20px);
+        max-height: calc(100dvh - 20px);
+    }
+
+    #modal-jobdesk .modal-title {
+        font-size: 18px;
+    }
+
+    #modal-jobdesk .form-control,
+    #modal-jobdesk .form-select {
+        font-size: 16px;
+    }
+}

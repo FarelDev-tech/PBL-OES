@@ -57,7 +57,6 @@ $calonPenerima = $koorJob ? $jobdeskModel->getCalonPenerima($idProker, $idDivisi
 
 include __DIR__ . '/../../includes/header.php';
 ?>
-<link rel="stylesheet" href="<?php echo e($basePath); ?>assets/css/responsive-jobdesk.css?v=<?php echo @filemtime(__DIR__ . '/../assets/css/responsive-jobdesk.css') ?: 1; ?>">
 
 <div style="margin-bottom: 16px;">
     <a href="index.php" class="link-action" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500; text-decoration: none; color: var(--oes-neutral-600); font-size: 13px;">
@@ -231,7 +230,7 @@ include __DIR__ . '/../../includes/header.php';
     };
     ?>
     <div class="oes-card" style="padding: 0; overflow: hidden; margin-bottom: 24px;">
-        <div class="jd-card-head" style="display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--oes-neutral-200); flex-wrap: wrap; gap: 12px;">
+        <div class="jd-card-head">
             <div>
                 <h2 class="section-title">Jobdesk Proker</h2>
                 <div style="font-size: 12px; color: var(--oes-neutral-500);">
@@ -252,8 +251,8 @@ include __DIR__ . '/../../includes/header.php';
             <?php endif; ?>
         </div>
 
-        <div class="jd-filter-row" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 22px; border-bottom: 1px solid var(--oes-neutral-200);">
-            <div class="jd-pills" style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <div class="jd-filter-row">
+            <div class="jd-pills">
                 <a href="<?php echo e($urlJob(0, $filterJobdesk)); ?>" class="btn btn-sm <?php echo $divFilter === 0 ? 'btn-dark' : 'btn-outline'; ?>">Umum (<?php echo $totalJobdesk; ?>)</a>
                 <?php foreach ($divisiJobdesk as $dj): ?>
                     <a href="<?php echo e($urlJob((int) $dj['id_divisi'], $filterJobdesk)); ?>" class="btn btn-sm <?php echo $divFilter === (int) $dj['id_divisi'] ? 'btn-dark' : 'btn-outline'; ?>">
@@ -313,7 +312,7 @@ include __DIR__ . '/../../includes/header.php';
                             ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
                             ?>
                             <tr>
-                                <td class="jd-cell-title" style="max-width: 280px; white-space: normal;">
+                                <td class="jd-cell-title">
                                     <div style="font-weight: 600; color: var(--oes-neutral-900);"><?php echo e($job['judul']); ?></div>
                                     <?php if (!empty($job['deskripsi'])): ?>
                                         <div style="font-size: 12px; color: var(--oes-neutral-500);"><?php echo e(mb_strimwidth($job['deskripsi'], 0, 90, '…')); ?></div>
@@ -322,7 +321,7 @@ include __DIR__ . '/../../includes/header.php';
                                 <?php if ($divFilter === 0): ?>
                                 <td data-label="Divisi"><?php echo !empty($job['nama_divisi']) ? e($job['nama_divisi']) : '-'; ?></td>
                                 <?php endif; ?>
-                                <td data-label="Penerima" style="max-width: 200px; white-space: normal; font-size: 13px;">
+                                <td class="jd-cell-penerima" data-label="Penerima">
                                     <?php if (empty($job['penerima'])): ?>
                                         <span style="color: var(--oes-neutral-400);">Belum ditugaskan</span>
                                     <?php else: ?>
@@ -337,10 +336,10 @@ include __DIR__ . '/../../includes/header.php';
                                         <?php if ($terlambat): ?><div style="font-size: 11px; color: #b91c1c;">Terlambat</div><?php endif; ?>
                                     <?php endif; ?>
                                 </td>
-                                <td data-label="Bobot Poin" style="font-weight: 700; color: var(--oes-primary-800);">+<?php echo (int) $job['bobot_poin']; ?> poin</td>
+                                <td class="jd-cell-poin" data-label="Bobot Poin">+<?php echo (int) $job['bobot_poin']; ?> poin</td>
                                 <td data-label="Status"><?php echo renderBadge($job['status_kanban']); ?></td>
                                 <?php if (!$isProkerReadOnly && ($isAdmin || $koorJob)): ?>
-                                <td class="jd-cell-actions" style="text-align: right;">
+                                <td class="jd-cell-actions">
                                     <?php if ($closed): ?>
                                         <span style="color: var(--oes-neutral-400); font-size: 12px;">-</span>
                                     <?php elseif ($isAdmin): ?>
@@ -843,7 +842,7 @@ include __DIR__ . '/../../includes/header.php';
                         <input type="text" class="form-control" value="<?php echo e($namaDivisiKoor ?: 'Divisi Anda'); ?>" readonly style="background: #f1f5f9; cursor: not-allowed;">
                         <?php endif; ?>
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                    <div class="form-row-2" style="margin-bottom: 14px;">
                         <div class="form-group" style="margin-bottom: 0;">
                             <label class="form-label">Tenggat Waktu</label>
                             <input type="date" name="deadline" id="jobdesk-deadline" class="form-control"

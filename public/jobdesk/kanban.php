@@ -100,7 +100,6 @@ $kolomSubjudul = [
 
 include __DIR__ . '/../../includes/header.php';
 ?>
-<link rel="stylesheet" href="<?php echo e($basePath); ?>assets/css/responsive-jobdesk.css?v=<?php echo @filemtime(__DIR__ . '/../assets/css/responsive-jobdesk.css') ?: 1; ?>">
 
 <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
     <div>
@@ -116,7 +115,7 @@ include __DIR__ . '/../../includes/header.php';
     </div>
 
     <?php if (!empty($daftarProkerUser)): ?>
-    <form method="get" action="" class="flex items-center gap-3 jd-proker-form">
+    <form method="get" action="" class="flex items-center gap-3">
         <select name="proker_id" class="form-select" onchange="this.form.submit()">
             <?php foreach ($daftarProkerUser as $pk): ?>
                 <option value="<?php echo (int) $pk['id_proker']; ?>"
@@ -137,7 +136,7 @@ include __DIR__ . '/../../includes/header.php';
     </div>
 <?php else: ?>
 
-<div class="jd-board" style="display: grid; grid-template-columns: repeat(<?php echo count($kolomTampil); ?>, minmax(265px, 1fr)); gap: 16px; align-items: start; overflow-x: auto;">
+<div style="display: grid; grid-template-columns: repeat(<?php echo count($kolomTampil); ?>, minmax(265px, 1fr)); gap: 16px; align-items: start; overflow-x: auto;">
     <?php foreach ($kolomTampil as $namaKolom): ?>
         <?php $cards = $kolom[$namaKolom]; $warna = $kolomWarna[$namaKolom]; ?>
         <div class="kanban-col" style="min-width: 265px;">
