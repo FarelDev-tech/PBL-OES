@@ -66,14 +66,14 @@ if ($isAdmin) {
 include __DIR__ . '/../../includes/header.php';
 ?>
 
-<div class="mb-6">
+<div class="mb-6 val-page-header">
     <h1 class="text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Validasi Presensi Kehadiran</h1>
     <p class="text-sm text-oes-neutral-500"><?php echo e($subJudulHalaman); ?></p>
 </div>
 
 <?php if ($isAdmin && !empty($semuaProker)): ?>
-    <form method="get" action="" class="flex flex-wrap items-center gap-3 mb-5">
-        <select name="proker_id" class="form-select" onchange="this.form.submit()">
+    <form method="get" action="" class="val-filter-bar flex flex-wrap items-center gap-3 mb-5">
+        <select name="proker_id" class="form-select val-filter-select" onchange="this.form.submit()">
             <option value="0">Semua Program Kerja</option>
             <?php foreach ($semuaProker as $sp): ?>
                 <option value="<?php echo (int) $sp['id_proker']; ?>" <?php echo ((int) ($prokerFilter ?? 0) === (int) $sp['id_proker']) ? 'selected' : ''; ?>>
@@ -84,7 +84,31 @@ include __DIR__ . '/../../includes/header.php';
     </form>
 <?php endif; ?>
 
-<div class="bg-white border border-oes-neutral-200 rounded-2xl shadow-xs overflow-hidden">
+<?php
+$presensiItems = [];
+foreach ($antreanPresensi as $pr) {
+    $namaPeserta = $pr['nama_anggota'] ?? ($pr['nama_koordinator'] ?? '-');
+    $presensiItems[] = [
+        'raw'          => $pr,
+        'nama_peserta' => $namaPeserta,
+        'is_menunggu'  => ($pr['status_validasi'] === 'Menunggu'),
+        'payload_json' => json_encode([
+            "id_presensi"       => (int) $pr["id_presensi"],
+            "nama"              => $namaPeserta,
+            "nim"               => $pr["nim"],
+            "kegiatan"          => $pr["nama_kegiatan"],
+            "waktu"             => formatTanggal($pr["waktu_presensi"], true) . " • " . formatJam($pr["waktu_presensi"]),
+            "poin"              => (int) $pr["bobot_poin"],
+            "status"            => $pr["status_validasi"],
+            "catatan_penolakan" => $pr["catatan_penolakan"] ?? "",
+            "foto"              => $basePath . "uploads/presensi/" . $pr["foto_selfie"],
+        ], JSON_HEX_APOS | JSON_HEX_QUOT),
+    ];
+}
+?>
+
+<!-- Tampilan Desktop (Tabel) -->
+<div class="val-desktop-table bg-white border border-oes-neutral-200 rounded-2xl shadow-xs overflow-hidden">
     <div class="w-full overflow-x-auto">
         <table class="w-full min-w-[980px] border-collapse text-left">
             <thead>
@@ -101,16 +125,18 @@ include __DIR__ . '/../../includes/header.php';
                 </tr>
             </thead>
             <tbody class="divide-y divide-oes-neutral-200 text-sm">
-                <?php if (empty($antreanPresensi)): ?>
+                <?php if (empty($presensiItems)): ?>
                     <tr>
                         <td colspan="<?php echo $isAdmin ? 7 : 6; ?>" class="py-10 px-5 text-center text-oes-neutral-500">
                             Belum ada data presensi dalam antrean validasi.
                         </td>
                     </tr>
                 <?php else: ?>
-                    <?php foreach ($antreanPresensi as $pr): ?>
+                    <?php foreach ($presensiItems as $item): ?>
                         <?php
-                        $namaPeserta = $pr['nama_anggota'] ?? ($pr['nama_koordinator'] ?? '-');
+                        $pr          = $item['raw'];
+                        $namaPeserta = $item['nama_peserta'];
+                        $isMenunggu  = $item['is_menunggu'];
                         ?>
                         <tr class="hover:bg-oes-canvas-50 transition-colors">
                             <td class="py-4 px-5">
@@ -133,19 +159,9 @@ include __DIR__ . '/../../includes/header.php';
                             <td class="py-4 px-5 font-bold text-oes-primary-800">+<?php echo (int) $pr['bobot_poin']; ?> poin</td>
                             <td class="py-4 px-5"><?php echo renderBadge($pr['status_validasi']); ?></td>
                             <td class="py-4 px-5">
-                                <button type="button" class="btn <?php echo $pr['status_validasi'] === 'Menunggu' ? 'btn-primary' : 'btn-outline'; ?> btn-sm"
-                                        onclick='bukaModalPeriksaPresensi(<?php echo json_encode([
-                                            "id_presensi"       => (int) $pr["id_presensi"],
-                                            "nama"              => $namaPeserta,
-                                            "nim"               => $pr["nim"],
-                                            "kegiatan"          => $pr["nama_kegiatan"],
-                                            "waktu"             => formatTanggal($pr["waktu_presensi"], true) . " • " . formatJam($pr["waktu_presensi"]),
-                                            "poin"              => (int) $pr["bobot_poin"],
-                                            "status"            => $pr["status_validasi"],
-                                            "catatan_penolakan" => $pr["catatan_penolakan"] ?? "",
-                                            "foto"              => $basePath . "uploads/presensi/" . $pr["foto_selfie"],
-                                        ], JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'>
-                                    <?php echo $pr['status_validasi'] === 'Menunggu' ? 'Periksa & Validasi' : 'Tinjau Ulang'; ?>
+                                <button type="button" class="btn <?php echo $isMenunggu ? 'btn-primary' : 'btn-outline'; ?> btn-sm"
+                                        onclick='bukaModalPeriksaPresensi(<?php echo $item['payload_json']; ?>)'>
+                                    <?php echo $isMenunggu ? 'Periksa &amp; Validasi' : 'Tinjau Ulang'; ?>
                                 </button>
                             </td>
                         </tr>
@@ -156,8 +172,63 @@ include __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 
+<!-- Tampilan Tablet & Mobile (Kartu Responsif) -->
+<div class="val-card-list">
+    <?php if (empty($presensiItems)): ?>
+        <div class="val-card-empty">
+            Belum ada data presensi dalam antrean validasi.
+        </div>
+    <?php else: ?>
+        <?php foreach ($presensiItems as $item): ?>
+            <?php
+            $pr          = $item['raw'];
+            $namaPeserta = $item['nama_peserta'];
+            $isMenunggu  = $item['is_menunggu'];
+            ?>
+            <article class="val-card">
+                <div class="val-card-top">
+                    <div class="val-card-heading">
+                        <h3 class="val-card-title"><?php echo e($namaPeserta); ?></h3>
+                        <p class="val-card-sub">NIM: <?php echo e($pr['nim']); ?></p>
+                    </div>
+                    <span class="val-card-poin">+<?php echo (int) $pr['bobot_poin']; ?> poin</span>
+                </div>
+
+                <div class="val-card-badges">
+                    <?php echo renderBadge($pr['status_validasi']); ?>
+                </div>
+
+                <div class="val-card-meta">
+                    <?php if ($isAdmin): ?>
+                        <div class="val-meta-item">
+                            <span class="val-meta-label">Proker &amp; Divisi</span>
+                            <span class="val-meta-value"><?php echo e($pr['nama_proker'] ?? '-'); ?> • <?php echo e($pr['nama_divisi'] ?? '-'); ?></span>
+                        </div>
+                    <?php endif; ?>
+                    <div class="val-meta-item">
+                        <span class="val-meta-label">Kegiatan</span>
+                        <span class="val-meta-value"><?php echo e($pr['nama_kegiatan']); ?> (<?php echo formatTanggal($pr['tanggal']); ?>)</span>
+                    </div>
+                    <div class="val-meta-item">
+                        <span class="val-meta-label">Waktu Presensi</span>
+                        <span class="val-meta-value"><?php echo formatTanggal($pr['waktu_presensi']); ?> • <?php echo formatJam($pr['waktu_presensi']); ?></span>
+                    </div>
+                </div>
+
+                <div class="val-card-footer">
+                    <button type="button"
+                            class="btn <?php echo $isMenunggu ? 'btn-primary' : 'btn-outline'; ?> btn-sm val-card-action-btn"
+                            onclick='bukaModalPeriksaPresensi(<?php echo $item['payload_json']; ?>)'>
+                        <?php echo $isMenunggu ? 'Periksa &amp; Validasi' : 'Tinjau Ulang'; ?>
+                    </button>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</div>
+
 <div class="popup-backdrop modal-backdrop" id="modal-validasi-presensi">
-    <div class="popup-dialog modal-dialog" style="max-width: 500px;">
+    <div class="popup-dialog modal-dialog val-modal-dialog" style="max-width: 500px;">
         <div class="popup-header modal-header">
             <div>
                 <h3 class="popup-title modal-title" id="val-nama">Validasi Bukti Selfie</h3>

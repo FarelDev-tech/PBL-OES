@@ -68,14 +68,14 @@ $progressMap = $jobdeskModel->getProgressMap(array_column($antreanJobdesk, 'id_j
 include __DIR__ . '/../../includes/header.php';
 ?>
 
-<div class="mb-6">
+<div class="mb-6 val-page-header">
     <h1 class="text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Validasi Jobdesk</h1>
     <p class="text-sm text-oes-neutral-500"><?php echo e($subJudulHalaman); ?></p>
 </div>
 
 <?php if ($isAdmin && !empty($semuaProker)): ?>
-    <form method="get" action="" class="flex flex-wrap items-center gap-3 mb-5">
-        <select name="proker_id" class="form-select" onchange="this.form.submit()">
+    <form method="get" action="" class="val-filter-bar flex flex-wrap items-center gap-3 mb-5">
+        <select name="proker_id" class="form-select val-filter-select" onchange="this.form.submit()">
             <option value="0">Semua Program Kerja</option>
             <?php foreach ($semuaProker as $sp): ?>
                 <option value="<?php echo (int) $sp['id_proker']; ?>" <?php echo ((int) ($prokerFilter ?? 0) === (int) $sp['id_proker']) ? 'selected' : ''; ?>>
@@ -86,7 +86,58 @@ include __DIR__ . '/../../includes/header.php';
     </form>
 <?php endif; ?>
 
-<div class="bg-white border border-oes-neutral-200 rounded-2xl shadow-xs overflow-hidden">
+<?php
+$antreanItems = [];
+foreach ($antreanJobdesk as $jd) {
+    $namaPenerima = !empty($jd['penerima'])
+        ? implode(', ', array_column($jd['penerima'], 'nama'))
+        : ($jd['nama_koordinator'] ?? '—');
+    $statusValidasi = $jd['status_validasi'] ?? null;
+    $isMenunggu     = ($statusValidasi === 'Menunggu');
+    $bisaDivalidasi = in_array($jd['status_kanban'], ['Review', 'Done'], true);
+    $logs           = $progressMap[(int) $jd['id_jobdesk']] ?? [];
+    $logsJson       = array_map(function ($l) use ($basePath) {
+        return [
+            'nama_user'        => $l['nama_user'] ?? 'Pengguna',
+            'catatan'          => $l['catatan'] ?? '',
+            'persentase'       => $l['persentase'] !== null ? (int) $l['persentase'] : null,
+            'links'            => $l['links'] ?? [],
+            'files'            => array_map(function ($f) use ($basePath) {
+                return [
+                    'nama_asli' => $f['nama_asli'] ?? 'Lampiran',
+                    'url'       => $basePath . 'uploads/jobdesk/' . ($f['file'] ?? ''),
+                    'is_image'  => !empty($f['is_image']),
+                ];
+            }, $l['files'] ?? []),
+            'is_review_submit' => !empty($l['is_review_submit']) && $l['is_review_submit'] !== 'f',
+            'waktu'            => formatTanggal($l['created_at']) . ' • ' . formatJam($l['created_at']),
+        ];
+    }, $logs);
+
+    $antreanItems[] = [
+        'raw'             => $jd,
+        'nama_penerima'   => $namaPenerima,
+        'status_validasi' => $statusValidasi,
+        'is_menunggu'     => $isMenunggu,
+        'bisa_divalidasi' => $bisaDivalidasi,
+        'payload_json'    => json_encode([
+            'id_jobdesk'       => (int) $jd['id_jobdesk'],
+            'judul'            => $jd['judul'],
+            'deskripsi'        => $jd['deskripsi'] ?? '',
+            'penerima'         => $namaPenerima,
+            'deadline'         => formatTanggal($jd['deadline']),
+            'poin'             => (int) $jd['bobot_poin'],
+            'status_kanban'    => $jd['status_kanban'],
+            'status_validasi'  => $statusValidasi ?? '',
+            'catatan_validasi' => $jd['catatan_validasi'] ?? '',
+            'riwayat_progress' => $logsJson,
+        ], JSON_HEX_APOS | JSON_HEX_QUOT),
+    ];
+}
+?>
+
+<!-- Tampilan Desktop (Tabel) -->
+<div class="val-desktop-table bg-white border border-oes-neutral-200 rounded-2xl shadow-xs overflow-hidden">
     <div class="w-full overflow-x-auto">
         <table class="w-full min-w-[1000px] border-collapse text-left">
             <thead>
@@ -104,39 +155,20 @@ include __DIR__ . '/../../includes/header.php';
                 </tr>
             </thead>
             <tbody class="divide-y divide-oes-neutral-200 text-sm">
-                <?php if (empty($antreanJobdesk)): ?>
+                <?php if (empty($antreanItems)): ?>
                     <tr>
                         <td colspan="<?php echo $isAdmin ? 8 : 7; ?>" class="py-10 px-5 text-center text-oes-neutral-500">
                             Belum ada jobdesk dalam antrean validasi.
                         </td>
                     </tr>
                 <?php else: ?>
-                    <?php foreach ($antreanJobdesk as $jd): ?>
+                    <?php foreach ($antreanItems as $item): ?>
                         <?php
-                        $namaPenerima = !empty($jd['penerima'])
-                            ? implode(', ', array_column($jd['penerima'], 'nama'))
-                            : ($jd['nama_koordinator'] ?? '—');
-                        $statusValidasi = $jd['status_validasi'] ?? null;
-                        $isMenunggu = ($statusValidasi === 'Menunggu');
-                        $bisaDivalidasi = in_array($jd['status_kanban'], ['Review', 'Done'], true);
-                        $logs = $progressMap[(int) $jd['id_jobdesk']] ?? [];
-                        $logsJson = array_map(function ($l) use ($basePath) {
-                            return [
-                                'nama_user'        => $l['nama_user'] ?? 'Pengguna',
-                                'catatan'          => $l['catatan'] ?? '',
-                                'persentase'       => $l['persentase'] !== null ? (int) $l['persentase'] : null,
-                                'links'            => $l['links'] ?? [],
-                                'files'            => array_map(function ($f) use ($basePath) {
-                                    return [
-                                        'nama_asli' => $f['nama_asli'] ?? 'Lampiran',
-                                        'url'       => $basePath . 'uploads/jobdesk/' . ($f['file'] ?? ''),
-                                        'is_image'  => !empty($f['is_image']),
-                                    ];
-                                }, $l['files'] ?? []),
-                                'is_review_submit' => !empty($l['is_review_submit']) && $l['is_review_submit'] !== 'f',
-                                'waktu'            => formatTanggal($l['created_at']) . ' • ' . formatJam($l['created_at']),
-                            ];
-                        }, $logs);
+                        $jd             = $item['raw'];
+                        $namaPenerima   = $item['nama_penerima'];
+                        $statusValidasi = $item['status_validasi'];
+                        $isMenunggu     = $item['is_menunggu'];
+                        $bisaDivalidasi = $item['bisa_divalidasi'];
                         ?>
                         <tr class="hover:bg-oes-canvas-50 transition-colors">
                             <td class="py-4 px-5">
@@ -171,18 +203,7 @@ include __DIR__ . '/../../includes/header.php';
                                 <?php else: ?>
                                 <button type="button"
                                         class="btn <?php echo $isMenunggu ? 'btn-primary' : 'btn-outline'; ?> btn-sm"
-                                        onclick='bukaModalValidasiJobdesk(<?php echo json_encode([
-                                            'id_jobdesk'       => (int) $jd['id_jobdesk'],
-                                            'judul'            => $jd['judul'],
-                                            'deskripsi'        => $jd['deskripsi'] ?? '',
-                                            'penerima'         => $namaPenerima,
-                                            'deadline'         => formatTanggal($jd['deadline']),
-                                            'poin'             => (int) $jd['bobot_poin'],
-                                            'status_kanban'    => $jd['status_kanban'],
-                                            'status_validasi'  => $statusValidasi ?? '',
-                                            'catatan_validasi' => $jd['catatan_validasi'] ?? '',
-                                            'riwayat_progress' => $logsJson,
-                                        ], JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'>
+                                        onclick='bukaModalValidasiJobdesk(<?php echo $item['payload_json']; ?>)'>
                                     <?php echo $isMenunggu ? 'Periksa &amp; Validasi' : 'Tinjau Ulang'; ?>
                                 </button>
                                 <?php endif; ?>
@@ -195,9 +216,80 @@ include __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 
+<!-- Tampilan Tablet & Mobile (Kartu Responsif) -->
+<div class="val-card-list">
+    <?php if (empty($antreanItems)): ?>
+        <div class="val-card-empty">
+            Belum ada jobdesk dalam antrean validasi.
+        </div>
+    <?php else: ?>
+        <?php foreach ($antreanItems as $item): ?>
+            <?php
+            $jd             = $item['raw'];
+            $namaPenerima   = $item['nama_penerima'];
+            $statusValidasi = $item['status_validasi'];
+            $isMenunggu     = $item['is_menunggu'];
+            $bisaDivalidasi = $item['bisa_divalidasi'];
+            ?>
+            <article class="val-card">
+                <div class="val-card-top">
+                    <div class="val-card-heading">
+                        <h3 class="val-card-title"><?php echo e($jd['judul']); ?></h3>
+                        <?php if (!empty($jd['deskripsi'])): ?>
+                            <p class="val-card-desc"><?php echo e($jd['deskripsi']); ?></p>
+                        <?php endif; ?>
+                    </div>
+                    <span class="val-card-poin">+<?php echo (int) $jd['bobot_poin']; ?> poin</span>
+                </div>
+
+                <div class="val-card-badges">
+                    <?php echo renderBadge($jd['status_kanban']); ?>
+                    <?php if ($statusValidasi): ?>
+                        <?php echo renderBadge($statusValidasi === 'Ditolak' ? 'Revisi' : $statusValidasi); ?>
+                    <?php else: ?>
+                        <span class="oes-badge badge-neutral">Belum Divalidasi</span>
+                    <?php endif; ?>
+                </div>
+
+                <div class="val-card-meta">
+                    <?php if ($isAdmin): ?>
+                        <div class="val-meta-item">
+                            <span class="val-meta-label">Proker &amp; Divisi</span>
+                            <span class="val-meta-value"><?php echo e($jd['nama_proker'] ?? '—'); ?> • <?php echo e($jd['nama_divisi'] ?? '—'); ?></span>
+                        </div>
+                    <?php endif; ?>
+                    <div class="val-meta-item">
+                        <span class="val-meta-label">Penerima Tugas</span>
+                        <span class="val-meta-value"><?php echo e($namaPenerima); ?></span>
+                    </div>
+                    <div class="val-meta-item">
+                        <span class="val-meta-label">Tenggat</span>
+                        <span class="val-meta-value"><?php echo formatTanggal($jd['deadline']); ?></span>
+                    </div>
+                </div>
+
+                <div class="val-card-footer">
+                    <?php if (!$bisaDivalidasi): ?>
+                        <span class="val-card-not-ready"
+                              title="Jobdesk harus berstatus Review atau Done agar bisa divalidasi">
+                            Belum siap divalidasi (Status: <?php echo e($jd['status_kanban']); ?>)
+                        </span>
+                    <?php else: ?>
+                        <button type="button"
+                                class="btn <?php echo $isMenunggu ? 'btn-primary' : 'btn-outline'; ?> btn-sm val-card-action-btn"
+                                onclick='bukaModalValidasiJobdesk(<?php echo $item['payload_json']; ?>)'>
+                            <?php echo $isMenunggu ? 'Periksa &amp; Validasi' : 'Tinjau Ulang'; ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</div>
+
 <!-- Modal Validasi Jobdesk -->
 <div class="popup-backdrop modal-backdrop" id="modal-validasi-jobdesk">
-    <div class="popup-dialog modal-dialog" style="max-width: 580px; max-height: 90vh; overflow-y: auto;">
+    <div class="popup-dialog modal-dialog val-modal-dialog" style="max-width: 580px; max-height: 90vh; overflow-y: auto;">
         <div class="popup-header modal-header">
             <div>
                 <h3 class="popup-title modal-title" id="vjd-judul">Validasi Jobdesk</h3>
