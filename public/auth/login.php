@@ -22,8 +22,8 @@ unset($_SESSION['login_error'], $_SESSION['old_nim']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk ke OES — Organization Engagement System</title>
-    <link rel="stylesheet" href="../assets/css/tailwind.css">
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/tailwind.css?v=<?php echo @filemtime(__DIR__ . '/../assets/css/tailwind.css') ?: 1; ?>">
+    <link rel="stylesheet" href="../assets/css/style.css?v=<?php echo @filemtime(__DIR__ . '/../assets/css/style.css') ?: 1; ?>">
 </head>
 <body>
 <div class="auth-page">
@@ -136,12 +136,12 @@ unset($_SESSION['login_error'], $_SESSION['old_nim']);
             </p>
         </div>
 
-        <div class="popup-footer modal-footer">
+        <div class="popup-footer modal-footer modal-footer-single">
             <button type="button" class="btn btn-primary w-full" onclick="tutupPopup('modal-bantuan-login')">Saya Mengerti</button>
         </div>
     </div>
 </div>
 
-<script src="../assets/js/app.js"></script>
+<script src="../assets/js/app.js?v=<?php echo @filemtime(__DIR__ . '/../assets/js/app.js') ?: 1; ?>"></script>
 </body>
 </html>

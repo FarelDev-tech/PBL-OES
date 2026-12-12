@@ -101,9 +101,9 @@ $kolomSubjudul = [
 include __DIR__ . '/../../includes/header.php';
 ?>
 
-<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+<div class="oes-page-head">
     <div>
-        <h1 class="text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Kanban Jobdesk Saya</h1>
+        <h1 class="text-xl sm:text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Kanban Jobdesk Saya</h1>
         <p class="text-sm text-oes-neutral-500">
             <?php if ($activeProker): ?>
                 Pantau dan laporkan progress tugasmu di <strong><?php echo e($activeProker['nama_proker']); ?></strong>
@@ -115,7 +115,7 @@ include __DIR__ . '/../../includes/header.php';
     </div>
 
     <?php if (!empty($daftarProkerUser)): ?>
-    <form method="get" action="" class="flex items-center gap-3">
+    <form method="get" action="" class="kanban-filter-form">
         <select name="proker_id" class="form-select" onchange="this.form.submit()">
             <?php foreach ($daftarProkerUser as $pk): ?>
                 <option value="<?php echo (int) $pk['id_proker']; ?>"
@@ -129,17 +129,17 @@ include __DIR__ . '/../../includes/header.php';
 </div>
 
 <?php if (empty($semuaJobdesk)): ?>
-    <div class="bg-white border border-oes-neutral-200 rounded-2xl shadow-xs py-16 text-center">
+    <div class="bg-white border border-oes-neutral-200 rounded-2xl shadow-xs px-5 py-16 text-center kanban-empty-box">
         <div style="font-size: 36px; margin-bottom: 10px;">📋</div>
         <div class="font-semibold text-oes-neutral-800 mb-1">Belum Ada Tugas Untukmu</div>
         <div class="text-sm text-oes-neutral-500">Belum ada jobdesk yang ditugaskan kepadamu pada program kerja ini.</div>
     </div>
 <?php else: ?>
 
-<div style="display: grid; grid-template-columns: repeat(<?php echo count($kolomTampil); ?>, minmax(265px, 1fr)); gap: 16px; align-items: start; overflow-x: auto;">
+<div class="kanban-board <?php echo count($kolomTampil) === 5 ? 'kanban-cols-5' : ''; ?>">
     <?php foreach ($kolomTampil as $namaKolom): ?>
         <?php $cards = $kolom[$namaKolom]; $warna = $kolomWarna[$namaKolom]; ?>
-        <div class="kanban-col" style="min-width: 265px;">
+        <div class="kanban-col">
             <div class="kanban-col-header">
                 <span class="kanban-col-title" style="color: <?php echo $warna; ?>;"><?php echo e($namaKolom); ?></span>
                 <span class="kanban-count" style="background: <?php echo $warna; ?>;"><?php echo count($cards); ?></span>
@@ -250,7 +250,7 @@ include __DIR__ . '/../../includes/header.php';
                                     <input type="hidden" name="action" value="mulai_kerjakan">
                                     <input type="hidden" name="id_jobdesk" value="<?php echo $jid; ?>">
                                     <input type="hidden" name="proker_id" value="<?php echo $selectedProkerId; ?>">
-                                    <button type="submit" class="btn btn-primary btn-sm" style="padding: 4px 10px; font-size: 11px;">
+                                    <button type="submit" class="btn btn-primary btn-sm kanban-btn-mulai">
                                         ▶ Mulai
                                     </button>
                                 </form>
@@ -279,7 +279,7 @@ include __DIR__ . '/../../includes/header.php';
         </div>
 
         <div class="mb-4 space-y-2">
-            <p class="text-sm text-oes-neutral-700 leading-relaxed bg-oes-canvas-50 rounded-xl px-4 py-3" id="kd-deskripsi" style="display:none; white-space: pre-wrap;"></p>
+            <p class="text-sm text-oes-neutral-700 leading-relaxed bg-oes-canvas-50 rounded-xl px-4 py-3 kanban-text-wrap" id="kd-deskripsi" style="display:none; white-space: pre-wrap;"></p>
             <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-oes-neutral-500">
                 <span>📅 Tenggat: <strong id="kd-deadline"></strong></span>
                 <span>⭐ Poin: <strong id="kd-poin"></strong></span>
@@ -335,9 +335,9 @@ include __DIR__ . '/../../includes/header.php';
                 </div>
 
                 <div class="form-group">
-                    <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                         <label class="form-label" style="margin-bottom:0;">Link Hasil / Referensi <span class="text-xs font-normal text-oes-neutral-500">(Opsional, bisa lebih dari 1)</span></label>
-                        <button type="button" class="btn btn-outline btn-sm" style="padding: 3px 9px; font-size: 11px;" onclick="tambahBarisLink()">+ Tambah Link</button>
+                        <button type="button" class="btn btn-outline btn-sm" style="padding: 4px 10px; font-size: 11px;" onclick="tambahBarisLink()">+ Tambah Link</button>
                     </div>
                     <div id="kd-links-container" class="space-y-2">
                         <input type="url" name="links[]" class="form-control w-full" placeholder="https://drive.google.com/... atau link Canva/Figma">
@@ -347,14 +347,14 @@ include __DIR__ . '/../../includes/header.php';
 
                 <div class="form-group">
                     <label class="form-label">Lampiran Foto / File <span class="text-xs font-normal text-oes-neutral-500">(Bisa pilih lebih dari 1 file, maks 5 MB/file)</span></label>
-                    <input type="file" name="files[]" id="kd-prog-files" class="form-control w-full" multiple
+                    <input type="file" name="files[]" id="kd-prog-files" class="form-control w-full kanban-file-input" multiple
                            accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt">
                     <p class="text-xs text-oes-danger-text mt-1" id="err-kd-files" style="display:none;"></p>
                 </div>
 
                 <p class="text-xs text-oes-danger-text mb-2" id="err-kd-bukti" style="display:none;"></p>
 
-                <div class="flex flex-wrap gap-2 justify-end pt-2">
+                <div class="kanban-progress-actions pt-2">
                     <button type="submit" name="action" value="update_progress" class="btn btn-outline">
                         Simpan Progress
                     </button>
@@ -366,9 +366,9 @@ include __DIR__ . '/../../includes/header.php';
         </div>
 
         <!-- Aksi Review: Tarik kembali untuk revisi -->
-        <div id="kd-review-wrap" style="display:none;" class="mb-4 flex items-center justify-between gap-3 bg-oes-warning-bg rounded-xl px-4 py-3 text-xs text-oes-warning-text">
+        <div id="kd-review-wrap" style="display:none;" class="mb-4 kanban-review-banner bg-oes-warning-bg rounded-xl px-4 py-3 text-xs text-oes-warning-text">
             <span>Menunggu validasi Koordinator/Admin.</span>
-            <form method="post" action="proses_kanban.php">
+            <form method="post" action="proses_kanban.php" class="kanban-review-form">
                 <?php echo csrfField(); ?>
                 <input type="hidden" name="action" value="pindah_kolom">
                 <input type="hidden" name="status_baru" value="In Progress">
@@ -413,8 +413,8 @@ function tambahBarisLink(val = '') {
     const container = document.getElementById('kd-links-container');
     const row = document.createElement('div');
     row.className = 'flex gap-2 items-center';
-    row.innerHTML = '<input type="url" name="links[]" class="form-control w-full" placeholder="https://...">' +
-        '<button type="button" class="btn btn-outline btn-sm" onclick="this.parentElement.remove()" title="Hapus">&times;</button>';
+    row.innerHTML = '<input type="url" name="links[]" class="form-control w-full min-w-0 flex-1" placeholder="https://...">' +
+        '<button type="button" class="btn btn-outline btn-sm" style="flex-shrink:0;" onclick="this.parentElement.remove()" title="Hapus">&times;</button>';
     if (val) row.querySelector('input').value = val;
     container.appendChild(row);
 }
@@ -561,18 +561,18 @@ function renderRiwayatHtml(logs) {
                         '<img src="' + escapeHtml(f.url) + '" alt="' + escapeHtml(f.nama_asli) + '" style="width:72px;height:56px;object-fit:cover;display:block;">' +
                         '</a>';
                 }
-                return '<a href="' + escapeHtml(f.url) + '" target="_blank" class="btn btn-outline btn-sm" style="font-size:11px;padding:4px 8px;">📎 ' + escapeHtml(f.nama_asli) + '</a>';
+                return '<a href="' + escapeHtml(f.url) + '" target="_blank" class="btn btn-outline btn-sm max-w-full truncate" style="font-size:11px;padding:4px 8px;">📎 ' + escapeHtml(f.nama_asli) + '</a>';
             }).join('') + '</div>';
         }
 
         return '<div class="border border-oes-neutral-200 rounded-xl p-3 bg-white">' +
             '<div class="flex flex-wrap items-center justify-between gap-2 mb-1">' +
                 '<div class="text-xs font-semibold text-oes-neutral-800">' + escapeHtml(l.nama_user) + '</div>' +
-                '<div class="flex items-center gap-1.5">' + persenBadge + reviewBadge +
+                '<div class="flex flex-wrap items-center gap-1.5">' + persenBadge + reviewBadge +
                     '<span class="text-[11px] text-oes-neutral-400">' + escapeHtml(l.waktu) + '</span>' +
                 '</div>' +
             '</div>' +
-            '<div class="text-xs text-oes-neutral-700 leading-relaxed" style="white-space:pre-wrap;">' + escapeHtml(l.catatan) + '</div>' +
+            '<div class="text-xs text-oes-neutral-700 leading-relaxed kanban-text-wrap" style="white-space:pre-wrap;">' + escapeHtml(l.catatan) + '</div>' +
             linksHtml + filesHtml +
         '</div>';
     }).join('');
