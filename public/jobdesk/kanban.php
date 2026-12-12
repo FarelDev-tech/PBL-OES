@@ -136,10 +136,24 @@ include __DIR__ . '/../../includes/header.php';
     </div>
 <?php else: ?>
 
-<div class="kanban-board <?php echo count($kolomTampil) === 5 ? 'kanban-cols-5' : ''; ?>">
-    <?php foreach ($kolomTampil as $namaKolom): ?>
+<div class="kanban-col-tabs" id="kanban-col-tabs" role="tablist" aria-label="Navigasi Kolom Kanban">
+    <?php foreach ($kolomTampil as $idx => $namaKolom): ?>
         <?php $cards = $kolom[$namaKolom]; $warna = $kolomWarna[$namaKolom]; ?>
-        <div class="kanban-col">
+        <button type="button"
+                class="kanban-col-tab <?php echo $idx === 0 ? 'active' : ''; ?>"
+                role="tab"
+                aria-selected="<?php echo $idx === 0 ? 'true' : 'false'; ?>"
+                data-col-index="<?php echo $idx; ?>">
+            <span><?php echo e($namaKolom); ?></span>
+            <span class="kanban-col-tab-count" style="background: <?php echo $warna; ?>;"><?php echo count($cards); ?></span>
+        </button>
+    <?php endforeach; ?>
+</div>
+
+<div class="kanban-board <?php echo count($kolomTampil) === 5 ? 'kanban-cols-5' : ''; ?>" id="kanban-board">
+    <?php foreach ($kolomTampil as $idx => $namaKolom): ?>
+        <?php $cards = $kolom[$namaKolom]; $warna = $kolomWarna[$namaKolom]; ?>
+        <div class="kanban-col<?php echo count($cards) > 1 ? ' kanban-col-scrollable' : ''; ?>" data-col-index="<?php echo $idx; ?>">
             <div class="kanban-col-header">
                 <span class="kanban-col-title" style="color: <?php echo $warna; ?>;"><?php echo e($namaKolom); ?></span>
                 <span class="kanban-count" style="background: <?php echo $warna; ?>;"><?php echo count($cards); ?></span>
@@ -655,6 +669,78 @@ function bukaDetailJobdesk(data, formError = null) {
 
     bukaPopup('modal-detail-jobdesk');
 }
+
+(function initKanbanHorizontalTabs() {
+    const board = document.getElementById('kanban-board');
+    const tabBar = document.getElementById('kanban-col-tabs');
+    if (!board || !tabBar) return;
+
+    const tabs = Array.from(tabBar.querySelectorAll('.kanban-col-tab'));
+    const cols = Array.from(board.querySelectorAll('.kanban-col'));
+    if (!tabs.length || !cols.length) return;
+
+    function setActiveTab(idx, scrollTabIntoView) {
+        tabs.forEach(function (t, i) {
+            const isActive = (i === idx);
+            t.classList.toggle('active', isActive);
+            t.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            if (isActive && scrollTabIntoView) {
+                t.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+        });
+    }
+
+    tabs.forEach(function (tab, idx) {
+        tab.addEventListener('click', function () {
+            const targetCol = cols[idx];
+            if (!targetCol) return;
+            setActiveTab(idx, true);
+            board.scrollTo({
+                left: targetCol.offsetLeft - board.offsetLeft,
+                behavior: 'smooth'
+            });
+        });
+    });
+
+    let scrollTimer = null;
+    board.addEventListener('scroll', function () {
+        if (scrollTimer) clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(function () {
+            const boardLeft = board.scrollLeft + board.offsetLeft;
+            let nearestIdx = 0;
+            let minDist = Infinity;
+            cols.forEach(function (col, i) {
+                const dist = Math.abs(col.offsetLeft - boardLeft);
+                if (dist < minDist) {
+                    minDist = dist;
+                    nearestIdx = i;
+                }
+            });
+            setActiveTab(nearestIdx, true);
+        }, 80);
+    }, { passive: true });
+
+    function syncKanbanScrollableHeight() {
+        const isMobileOrTablet = window.innerWidth <= 1024;
+        cols.forEach(function (col) {
+            const cardsBox = col.querySelector('.kanban-cards');
+            if (!cardsBox) return;
+            if (!isMobileOrTablet || !col.classList.contains('kanban-col-scrollable')) {
+                cardsBox.style.maxHeight = '';
+                return;
+            }
+            const firstCard = cardsBox.querySelector('.task-card');
+            if (firstCard && firstCard.offsetHeight > 0) {
+                // Tampilkan kartu ke-1 utuh + sedikit intipan kartu ke-2 (24px) agar langsung bisa di-scroll di dalam kolom
+                cardsBox.style.maxHeight = (firstCard.offsetHeight + 36) + 'px';
+            }
+        });
+    }
+
+    syncKanbanScrollableHeight();
+    window.addEventListener('load', syncKanbanScrollableHeight);
+    window.addEventListener('resize', syncKanbanScrollableHeight);
+})();
 
 <?php if (!empty($formError) && !empty($kanbanMap[(int) ($formError['id_jobdesk'] ?? 0)])): ?>
 document.addEventListener('DOMContentLoaded', function () {
