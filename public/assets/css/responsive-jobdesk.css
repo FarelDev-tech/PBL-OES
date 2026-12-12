@@ -1,0 +1,228 @@
+/* -------------------------------------------------------------------------
+   TABLET (641px - 1024px)
+   ------------------------------------------------------------------------- */
+@media (min-width: 641px) and (max-width: 1024px) {
+
+    /* Tabel: kecilkan lebar minimum (sebelumnya 1080px / 1000px) + padding lebih rapat */
+    table.jd-table {
+        min-width: 840px;      /* validasi.php (kolom banyak): tetap bisa digeser */
+    }
+    .oes-table.jd-table {
+        min-width: 0;          /* detail.php: muat di layar tablet tanpa geser */
+    }
+    table.jd-table thead th,
+    table.jd-table tbody td {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+    .oes-table.jd-table tbody td {
+        white-space: normal;
+    }
+    .oes-table.jd-table .table-actions .btn {
+        white-space: nowrap;
+    }
+
+    /* Kanban: swipe horizontal, kira-kira 2 kolom terlihat */
+    .jd-board {
+        grid-template-columns: none !important;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(280px, 42%);
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 8px;
+    }
+    .jd-board .kanban-col {
+        min-height: 260px;
+        scroll-snap-align: start;
+    }
+}
+
+
+/* -------------------------------------------------------------------------
+   HP (<= 640px)
+   ------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+
+    /* ---- Kepala kartu "Jobdesk Proker" + tombol Tambah ---- */
+    .jd-card-head {
+        padding: 14px 16px !important;
+    }
+    .jd-card-head .jd-btn-add {
+        box-sizing: border-box;
+        display: flex;
+        width: 100%;
+        justify-content: center;
+        align-items: center;
+    }
+
+    /* ---- Baris filter: pill divisi bisa digeser, tombol "Tugas Saya" full width ---- */
+    .jd-filter-row {
+        flex-direction: column;
+        align-items: stretch !important;
+        padding: 10px 16px !important;
+    }
+    .jd-pills {
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+    }
+    .jd-pills > .btn {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+    .jd-filter-row > .btn {
+        box-sizing: border-box;
+        width: 100%;
+        text-align: center;
+    }
+
+    /* ---- TABEL -> KARTU ---- */
+    table.jd-table {
+        min-width: 0;
+        width: 100%;
+        display: block;
+    }
+    table.jd-table thead {
+        display: none;
+    }
+    table.jd-table tbody {
+        display: block;
+    }
+    table.jd-table tbody tr {
+        display: block;
+        margin: 12px 14px;
+        border: 0 !important; /* menimpa divide-y Tailwind di validasi.php */
+        border-radius: var(--radius-lg);
+        background-color: var(--oes-white);
+        box-shadow: 0 0 0 1px var(--oes-neutral-200);
+        overflow: hidden;
+    }
+    table.jd-table tbody tr:hover {
+        background-color: var(--oes-white);
+    }
+    table.jd-table tbody td {
+        display: block;
+        position: relative;
+        min-height: 0;
+        padding: 10px 14px 10px 118px;
+        border-bottom: 1px dashed var(--oes-neutral-200);
+        font-size: 13px;
+        /* menimpa inline style (max-width / white-space / text-align) di PHP */
+        white-space: normal !important;
+        max-width: none !important;
+        text-align: left !important;
+    }
+    table.jd-table tbody td[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 14px;
+        top: 12px;
+        width: 92px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: var(--oes-neutral-500);
+    }
+    table.jd-table tbody tr td:last-child {
+        border-bottom: 0;
+    }
+
+    /* Sel judul = kepala kartu (tanpa label) */
+    table.jd-table tbody td.jd-cell-title {
+        padding: 12px 14px;
+        font-size: 14px;
+        background-color: var(--oes-canvas-50);
+        border-bottom: 1px solid var(--oes-neutral-200);
+    }
+    table.jd-table .truncate {
+        white-space: normal;
+        max-width: none;
+    }
+
+    /* Sel aksi = tombol memenuhi lebar kartu */
+    table.jd-table tbody td.jd-cell-actions {
+        padding: 10px 14px;
+        background-color: var(--oes-white);
+        text-align: center !important;
+    }
+    table.jd-table .jd-cell-actions .btn {
+        box-sizing: border-box;
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+    }
+    table.jd-table .jd-cell-actions .table-actions {
+        display: flex;
+        width: 100%;
+    }
+    table.jd-table .jd-cell-actions .table-actions .btn {
+        width: auto;
+        flex: 1 1 0;
+    }
+
+    /* Baris "belum ada data" (colspan) */
+    table.jd-table tbody td[colspan] {
+        padding: 28px 14px;
+        text-align: center !important;
+    }
+
+    /* ---- KANBAN: swipe horizontal, 1 kolom hampir penuh ---- */
+    .jd-board {
+        grid-template-columns: none !important;
+        grid-auto-flow: column;
+        grid-auto-columns: 84%;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 8px;
+    }
+    .jd-board .kanban-col {
+        min-width: 0 !important;
+        min-height: 200px;
+        scroll-snap-align: start;
+    }
+    .jd-proker-form,
+    .jd-proker-form .form-select {
+        width: 100%;
+    }
+
+    /* ---- MODAL: hampir full-screen, input 16px (cegah auto-zoom iOS) ---- */
+    #modal-jobdesk,
+    #modal-detail-jobdesk,
+    #modal-validasi-jobdesk {
+        padding: 10px;
+    }
+    #modal-jobdesk .modal-dialog,
+    #modal-detail-jobdesk .modal-dialog,
+    #modal-validasi-jobdesk .modal-dialog {
+        padding: 18px 16px;
+        border-radius: var(--radius-xl);
+        max-height: calc(100vh - 20px) !important;
+        max-height: calc(100dvh - 20px) !important;
+    }
+    #modal-jobdesk .modal-title,
+    #modal-detail-jobdesk .modal-title,
+    #modal-validasi-jobdesk .modal-title {
+        font-size: 18px;
+    }
+    #modal-jobdesk .form-control,
+    #modal-jobdesk .form-select,
+    #modal-detail-jobdesk .form-control,
+    #modal-validasi-jobdesk .form-control {
+        font-size: 16px;
+    }
+    #kd-progress-form button[type="submit"] {
+        width: 100%;
+    }
+}
+
+
+/* -------------------------------------------------------------------------
+   HP kecil (<= 480px): Tenggat & Bobot Poin di modal ditumpuk
+   ------------------------------------------------------------------------- */
+@media (max-width: 480px) {
+    #modal-jobdesk .modal-body > div[style*="grid-template-columns"] {
+        grid-template-columns: 1fr !important;
+    }
+}

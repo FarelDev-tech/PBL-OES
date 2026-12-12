@@ -67,6 +67,7 @@ $progressMap = $jobdeskModel->getProgressMap(array_column($antreanJobdesk, 'id_j
 
 include __DIR__ . '/../../includes/header.php';
 ?>
+<link rel="stylesheet" href="<?php echo e($basePath); ?>assets/css/responsive-jobdesk.css?v=<?php echo @filemtime(__DIR__ . '/../assets/css/responsive-jobdesk.css') ?: 1; ?>">
 
 <div class="mb-6">
     <h1 class="text-2xl font-bold text-oes-neutral-900 tracking-tight mb-1">Validasi Jobdesk</h1>
@@ -88,7 +89,7 @@ include __DIR__ . '/../../includes/header.php';
 
 <div class="bg-white border border-oes-neutral-200 rounded-2xl shadow-xs overflow-hidden">
     <div class="w-full overflow-x-auto">
-        <table class="w-full min-w-[1000px] border-collapse text-left">
+        <table class="jd-table w-full min-w-[1000px] border-collapse text-left">
             <thead>
                 <tr class="bg-oes-canvas-50 border-b border-oes-neutral-200 text-xs font-semibold text-oes-neutral-500 uppercase tracking-wider">
                     <th class="py-3.5 px-5">Jobdesk</th>
@@ -139,30 +140,30 @@ include __DIR__ . '/../../includes/header.php';
                         }, $logs);
                         ?>
                         <tr class="hover:bg-oes-canvas-50 transition-colors">
-                            <td class="py-4 px-5">
+                            <td class="py-4 px-5 jd-cell-title">
                                 <div class="font-semibold text-oes-neutral-900"><?php echo e($jd['judul']); ?></div>
                                 <?php if (!empty($jd['deskripsi'])): ?>
                                     <div class="text-xs text-oes-neutral-500 mt-0.5 max-w-[240px] truncate"><?php echo e($jd['deskripsi']); ?></div>
                                 <?php endif; ?>
                             </td>
                             <?php if ($isAdmin): ?>
-                                <td class="py-4 px-5">
+                                <td class="py-4 px-5" data-label="Proker &amp; Divisi">
                                     <div class="font-medium text-oes-neutral-900"><?php echo e($jd['nama_proker'] ?? '—'); ?></div>
                                     <div class="text-xs text-oes-neutral-500"><?php echo e($jd['nama_divisi'] ?? '—'); ?></div>
                                 </td>
                             <?php endif; ?>
-                            <td class="py-4 px-5 text-oes-neutral-700 text-xs"><?php echo e($namaPenerima); ?></td>
-                            <td class="py-4 px-5 text-oes-neutral-700"><?php echo formatTanggal($jd['deadline']); ?></td>
-                            <td class="py-4 px-5 font-bold text-oes-primary-800">+<?php echo (int) $jd['bobot_poin']; ?> poin</td>
-                            <td class="py-4 px-5"><?php echo renderBadge($jd['status_kanban']); ?></td>
-                            <td class="py-4 px-5">
+                            <td class="py-4 px-5 text-oes-neutral-700 text-xs" data-label="Penerima"><?php echo e($namaPenerima); ?></td>
+                            <td class="py-4 px-5 text-oes-neutral-700" data-label="Tenggat"><?php echo formatTanggal($jd['deadline']); ?></td>
+                            <td class="py-4 px-5 font-bold text-oes-primary-800" data-label="Poin">+<?php echo (int) $jd['bobot_poin']; ?> poin</td>
+                            <td class="py-4 px-5" data-label="Status Kanban"><?php echo renderBadge($jd['status_kanban']); ?></td>
+                            <td class="py-4 px-5" data-label="Validasi">
                                 <?php if ($statusValidasi): ?>
                                     <?php echo renderBadge($statusValidasi === 'Ditolak' ? 'Revisi' : $statusValidasi); ?>
                                 <?php else: ?>
                                     <span class="oes-badge badge-neutral">Belum Divalidasi</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="py-4 px-5">
+                            <td class="py-4 px-5 jd-cell-actions">
                                 <?php if (!$bisaDivalidasi): ?>
                                     <span class="text-xs text-oes-neutral-400"
                                           title="Jobdesk harus berstatus Review atau Done agar bisa divalidasi">
