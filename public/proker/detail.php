@@ -230,7 +230,7 @@ include __DIR__ . '/../../includes/header.php';
     };
     ?>
     <div class="oes-card" style="padding: 0; overflow: hidden; margin-bottom: 24px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--oes-neutral-200); flex-wrap: wrap; gap: 12px;">
+        <div class="jd-card-head">
             <div>
                 <h2 class="section-title">Jobdesk Proker</h2>
                 <div style="font-size: 12px; color: var(--oes-neutral-500);">
@@ -244,15 +244,15 @@ include __DIR__ . '/../../includes/header.php';
                 </div>
             </div>
             <?php if (!$isProkerReadOnly && $isAdmin): ?>
-            <button type="button" class="btn btn-primary btn-sm" onclick="bukaModalJobdesk(null)">
+            <button type="button" class="btn btn-primary btn-sm jd-btn-add" onclick="bukaModalJobdesk(null)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Tambah Jobdesk
             </button>
             <?php endif; ?>
         </div>
 
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 22px; border-bottom: 1px solid var(--oes-neutral-200);">
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <div class="jd-filter-row">
+            <div class="jd-pills">
                 <a href="<?php echo e($urlJob(0, $filterJobdesk)); ?>" class="btn btn-sm <?php echo $divFilter === 0 ? 'btn-dark' : 'btn-outline'; ?>">Umum (<?php echo $totalJobdesk; ?>)</a>
                 <?php foreach ($divisiJobdesk as $dj): ?>
                     <a href="<?php echo e($urlJob((int) $dj['id_divisi'], $filterJobdesk)); ?>" class="btn btn-sm <?php echo $divFilter === (int) $dj['id_divisi'] ? 'btn-dark' : 'btn-outline'; ?>">
@@ -282,7 +282,7 @@ include __DIR__ . '/../../includes/header.php';
             </div>
         <?php else: ?>
             <div class="table-responsive">
-                <table class="oes-table">
+                <table class="oes-table jd-table">
                     <thead>
                         <tr>
                             <th>Jobdesk</th>
@@ -312,23 +312,23 @@ include __DIR__ . '/../../includes/header.php';
                             ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
                             ?>
                             <tr>
-                                <td style="max-width: 280px; white-space: normal;">
+                                <td class="jd-cell-title">
                                     <div style="font-weight: 600; color: var(--oes-neutral-900);"><?php echo e($job['judul']); ?></div>
                                     <?php if (!empty($job['deskripsi'])): ?>
                                         <div style="font-size: 12px; color: var(--oes-neutral-500);"><?php echo e(mb_strimwidth($job['deskripsi'], 0, 90, '…')); ?></div>
                                     <?php endif; ?>
                                 </td>
                                 <?php if ($divFilter === 0): ?>
-                                <td><?php echo !empty($job['nama_divisi']) ? e($job['nama_divisi']) : '-'; ?></td>
+                                <td data-label="Divisi"><?php echo !empty($job['nama_divisi']) ? e($job['nama_divisi']) : '-'; ?></td>
                                 <?php endif; ?>
-                                <td style="max-width: 200px; white-space: normal; font-size: 13px;">
+                                <td class="jd-cell-penerima" data-label="Penerima">
                                     <?php if (empty($job['penerima'])): ?>
                                         <span style="color: var(--oes-neutral-400);">Belum ditugaskan</span>
                                     <?php else: ?>
                                         <?php echo e(implode(', ', array_column($job['penerima'], 'nama'))); ?>
                                     <?php endif; ?>
                                 </td>
-                                <td>
+                                <td data-label="Tenggat">
                                     <?php if (empty($job['deadline'])): ?>
                                         <span style="color: var(--oes-neutral-400);">-</span>
                                     <?php else: ?>
@@ -336,10 +336,10 @@ include __DIR__ . '/../../includes/header.php';
                                         <?php if ($terlambat): ?><div style="font-size: 11px; color: #b91c1c;">Terlambat</div><?php endif; ?>
                                     <?php endif; ?>
                                 </td>
-                                <td style="font-weight: 700; color: var(--oes-primary-800);">+<?php echo (int) $job['bobot_poin']; ?> poin</td>
-                                <td><?php echo renderBadge($job['status_kanban']); ?></td>
+                                <td class="jd-cell-poin" data-label="Bobot Poin">+<?php echo (int) $job['bobot_poin']; ?> poin</td>
+                                <td data-label="Status"><?php echo renderBadge($job['status_kanban']); ?></td>
                                 <?php if (!$isProkerReadOnly && ($isAdmin || $koorJob)): ?>
-                                <td style="text-align: right;">
+                                <td class="jd-cell-actions">
                                     <?php if ($closed): ?>
                                         <span style="color: var(--oes-neutral-400); font-size: 12px;">-</span>
                                     <?php elseif ($isAdmin): ?>
@@ -842,7 +842,7 @@ include __DIR__ . '/../../includes/header.php';
                         <input type="text" class="form-control" value="<?php echo e($namaDivisiKoor ?: 'Divisi Anda'); ?>" readonly style="background: #f1f5f9; cursor: not-allowed;">
                         <?php endif; ?>
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                    <div class="form-row-2" style="margin-bottom: 14px;">
                         <div class="form-group" style="margin-bottom: 0;">
                             <label class="form-label">Tenggat Waktu</label>
                             <input type="date" name="deadline" id="jobdesk-deadline" class="form-control"
