@@ -18,31 +18,62 @@ $action        = $_POST['action'] ?? '';
 $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
 $currentRole   = $_SESSION['role'] ?? 'admin';
 $anggotaModel  = new AnggotaModel($pdo);
+$isAjax        = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest';
+
+$respondTambahError = function (array $errors, array $old) use ($isAjax) {
+    if ($isAjax) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'errors' => $errors]);
+        exit;
+    }
+    $_SESSION['form_tambah_anggota'] = [
+        'old'    => $old,
+        'errors' => $errors,
+    ];
+    header('Location: index.php');
+    exit;
+};
 
 try {
     if ($action === 'tambah_anggota') {
-        $nim   = trim($_POST['nim'] ?? '');
-        $nama  = trim($_POST['nama'] ?? '');
-        $email = trim($_POST['email'] ?? '');
+        $nim       = trim($_POST['nim'] ?? '');
+        $nama      = trim($_POST['nama'] ?? '');
+        $email     = trim($_POST['email'] ?? '');
         $roleInput = $_POST['role'] ?? 'anggota';
         $role      = ($roleInput === 'admin' && $currentRole === 'super_admin') ? 'admin' : 'anggota';
+        $oldInput  = ['nim' => $nim, 'nama' => $nama, 'email' => $email, 'role' => $role];
 
         if ($roleInput === 'admin' && $currentRole !== 'super_admin') {
-            setFlash('error', 'Hanya Super Admin yang dapat membuat akun Admin baru.');
-            header('Location: index.php');
-            exit;
+            $respondTambahError(['role' => 'Hanya Super Admin yang dapat membuat akun Admin baru.'], $oldInput);
         }
 
-        if ($nim === '' || $nama === '' || $email === '') {
-            setFlash('error', 'Harap lengkapi NIM, Nama, dan Email.');
-            header('Location: index.php');
-            exit;
+        $errors = [];
+        if ($nim === '') {
+            $errors['nim'] = 'NIM wajib diisi.';
+        }
+        if ($nama === '') {
+            $errors['nama'] = 'Nama lengkap wajib diisi.';
+        }
+        if ($email === '') {
+            $errors['email'] = 'Email kampus wajib diisi.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Format email tidak valid.';
         }
 
-        if ($anggotaModel->checkDuplicate($nim, $email)) {
-            setFlash('error', 'NIM atau Email sudah terdaftar pada sistem.');
-            header('Location: index.php');
-            exit;
+        if (!empty($errors)) {
+            $respondTambahError($errors, $oldInput);
+        }
+
+        $dup = $anggotaModel->checkDuplicateDetail($nim, $email);
+        if ($dup['nim']) {
+            $errors['nim'] = "NIM $nim sudah terdaftar pada sistem. Gunakan NIM lain.";
+        }
+        if ($dup['email']) {
+            $errors['email'] = "Email $email sudah terdaftar pada sistem. Gunakan email lain.";
+        }
+        if (!empty($errors)) {
+            $respondTambahError($errors, $oldInput);
         }
 
         $anggotaModel->create([
@@ -54,6 +85,11 @@ try {
         ]);
 
         setFlash('success', "Akun $nama ($nim) berhasil ditambahkan. Password awal adalah NIM.");
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => true]);
+            exit;
+        }
     } elseif ($action === 'ubah_role') {
         $idUser   = (int) ($_POST['id_user'] ?? 0);
         $roleBaru = ($_POST['role_baru'] ?? '') === 'admin' ? 'admin' : 'anggota';

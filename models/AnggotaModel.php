@@ -58,6 +58,22 @@ class AnggotaModel {
         return (bool) $stmt->fetch();
     }
 
+    public function checkDuplicateDetail(string $nim, string $email): array
+    {
+        $stmtNim = $this->conn->prepare("SELECT id_user FROM {$this->table_name} WHERE nim = :nim LIMIT 1");
+        $stmtNim->execute(['nim' => $nim]);
+        $nimExists = (bool) $stmtNim->fetch();
+
+        $stmtEmail = $this->conn->prepare("SELECT id_user FROM {$this->table_name} WHERE LOWER(email) = LOWER(:email) LIMIT 1");
+        $stmtEmail->execute(['email' => $email]);
+        $emailExists = (bool) $stmtEmail->fetch();
+
+        return [
+            'nim'   => $nimExists,
+            'email' => $emailExists,
+        ];
+    }
+
     public function create(array $data): bool
     {
         $sql = "INSERT INTO {$this->table_name} (nim, nama, email, password, role, status_akun)

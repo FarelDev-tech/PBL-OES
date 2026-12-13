@@ -26,6 +26,12 @@ $statusFilter = $_GET['status'] ?? '';
 $daftarAnggota = $anggotaModel->getAll($keyword, $roleFilter, $statusFilter);
 $prokerAktif   = $prokerModel->getAll('Berjalan');
 
+$formTambahState  = $_SESSION['form_tambah_anggota'] ?? null;
+unset($_SESSION['form_tambah_anggota']);
+$oldTambah        = $formTambahState['old'] ?? [];
+$errTambah        = $formTambahState['errors'] ?? [];
+$autoOpenTambah   = !empty($errTambah);
+
 include __DIR__ . '/../../includes/header.php';
 ?>
 
@@ -158,34 +164,41 @@ include __DIR__ . '/../../includes/header.php';
             <button type="button" class="popup-close-btn modal-close-btn" onclick="tutupPopup('modal-tambah-anggota')">&times;</button>
         </div>
 
-        <form method="post" action="proses.php">
+        <form method="post" action="proses.php" id="form-tambah-anggota" novalidate onsubmit="return submitTambahAnggota(event)">
             <?php echo csrfField(); ?>
             <input type="hidden" name="action" value="tambah_anggota">
 
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label">NIM</label>
-                    <input type="text" name="nim" class="form-control w-full" placeholder="Contoh: 24410706001" required>
+                    <input type="text" name="nim" id="tambah-nim" class="form-control w-full <?php echo !empty($errTambah['nim']) ? 'is-invalid' : ''; ?>"
+                           placeholder="Contoh: 24410706001" value="<?php echo e($oldTambah['nim'] ?? ''); ?>" required>
+                    <div class="form-error-text" id="err-tambah-nim" style="<?php echo !empty($errTambah['nim']) ? '' : 'display:none;'; ?>"><?php echo e($errTambah['nim'] ?? ''); ?></div>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Role Sistem</label>
-                    <select name="role" class="form-select w-full" required>
-                        <option value="anggota">Anggota</option>
+                    <select name="role" id="tambah-role" class="form-select w-full <?php echo !empty($errTambah['role']) ? 'is-invalid' : ''; ?>" required>
+                        <option value="anggota" <?php echo (($oldTambah['role'] ?? 'anggota') === 'anggota') ? 'selected' : ''; ?>>Anggota</option>
                         <?php if ($activeRole === 'super_admin'): ?>
-                            <option value="admin">Admin (Pengurus Inti)</option>
+                            <option value="admin" <?php echo (($oldTambah['role'] ?? '') === 'admin') ? 'selected' : ''; ?>>Admin (Pengurus Inti)</option>
                         <?php endif; ?>
                     </select>
+                    <div class="form-error-text" id="err-tambah-role" style="<?php echo !empty($errTambah['role']) ? '' : 'display:none;'; ?>"><?php echo e($errTambah['role'] ?? ''); ?></div>
                 </div>
             </div>
 
             <div class="form-group">
                 <label class="form-label">Nama Lengkap</label>
-                <input type="text" name="nama" class="form-control w-full" placeholder="Masukkan nama lengkap mahasiswa" required>
+                <input type="text" name="nama" id="tambah-nama" class="form-control w-full <?php echo !empty($errTambah['nama']) ? 'is-invalid' : ''; ?>"
+                       placeholder="Masukkan nama lengkap mahasiswa" value="<?php echo e($oldTambah['nama'] ?? ''); ?>" required>
+                <div class="form-error-text" id="err-tambah-nama" style="<?php echo !empty($errTambah['nama']) ? '' : 'display:none;'; ?>"><?php echo e($errTambah['nama'] ?? ''); ?></div>
             </div>
 
             <div class="form-group">
                 <label class="form-label">Email Kampus</label>
-                <input type="email" name="email" class="form-control w-full" placeholder="nama@student.polinema.ac.id" required>
+                <input type="email" name="email" id="tambah-email" class="form-control w-full <?php echo !empty($errTambah['email']) ? 'is-invalid' : ''; ?>"
+                       placeholder="nama@student.polinema.ac.id" value="<?php echo e($oldTambah['email'] ?? ''); ?>" required>
+                <div class="form-error-text" id="err-tambah-email" style="<?php echo !empty($errTambah['email']) ? '' : 'display:none;'; ?>"><?php echo e($errTambah['email'] ?? ''); ?></div>
             </div>
 
             <div class="p-3 bg-oes-canvas-50 border border-oes-neutral-200 rounded-lg text-xs text-oes-neutral-700 mb-4">
@@ -194,7 +207,7 @@ include __DIR__ . '/../../includes/header.php';
 
             <div class="popup-footer modal-footer">
                 <button type="button" class="btn btn-outline" onclick="tutupPopup('modal-tambah-anggota')">Batal</button>
-                <button type="submit" class="btn btn-dark">Simpan Anggota</button>
+                <button type="submit" class="btn btn-dark" id="btn-submit-tambah-anggota">Simpan Anggota</button>
             </div>
         </form>
     </div>
@@ -304,6 +317,85 @@ include __DIR__ . '/../../includes/header.php';
 
 <script>
 let activeEditAnggota = null;
+
+function setTambahAnggotaErrors(errors) {
+    const fields = ['nim', 'nama', 'email', 'role'];
+    let firstInvalid = null;
+    fields.forEach(function (f) {
+        const input = document.getElementById('tambah-' + f);
+        const errEl = document.getElementById('err-tambah-' + f);
+        const msg   = (errors && errors[f]) ? errors[f] : '';
+        if (input) input.classList.toggle('is-invalid', msg !== '');
+        if (errEl) {
+            errEl.textContent = msg;
+            errEl.style.display = msg ? 'block' : 'none';
+        }
+        if (msg && !firstInvalid && input) firstInvalid = input;
+    });
+    if (firstInvalid) firstInvalid.focus();
+}
+
+['nim', 'nama', 'email', 'role'].forEach(function (f) {
+    const el = document.getElementById('tambah-' + f);
+    if (!el) return;
+    const clearErr = function () {
+        el.classList.remove('is-invalid');
+        const errEl = document.getElementById('err-tambah-' + f);
+        if (errEl) { errEl.textContent = ''; errEl.style.display = 'none'; }
+    };
+    el.addEventListener('input', clearErr);
+    el.addEventListener('change', clearErr);
+});
+
+async function submitTambahAnggota(e) {
+    e.preventDefault();
+    const form = e.target;
+    const nim   = (document.getElementById('tambah-nim')?.value || '').trim();
+    const nama  = (document.getElementById('tambah-nama')?.value || '').trim();
+    const email = (document.getElementById('tambah-email')?.value || '').trim();
+
+    const localErrors = {};
+    if (!nim) localErrors.nim = 'NIM wajib diisi.';
+    if (!nama) localErrors.nama = 'Nama lengkap wajib diisi.';
+    if (!email) localErrors.email = 'Email kampus wajib diisi.';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) localErrors.email = 'Format email tidak valid.';
+
+    if (Object.keys(localErrors).length > 0) {
+        setTambahAnggotaErrors(localErrors);
+        return false;
+    }
+
+    const btn = document.getElementById('btn-submit-tambah-anggota');
+    if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+
+    try {
+        const res = await fetch(form.getAttribute('action') || 'proses.php', {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            body: new FormData(form),
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+            window.location.href = 'index.php';
+            return false;
+        }
+        setTambahAnggotaErrors((data && data.errors) ? data.errors : { nim: 'Gagal menyimpan anggota. Periksa kembali isian Anda.' });
+    } catch (err) {
+        form.onsubmit = null;
+        form.submit();
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Simpan Anggota'; }
+    }
+    return false;
+}
+
+<?php if ($autoOpenTambah): ?>
+document.addEventListener('DOMContentLoaded', function () {
+    bukaPopup('modal-tambah-anggota');
+    const firstErr = document.querySelector('#form-tambah-anggota .is-invalid');
+    if (firstErr) firstErr.focus();
+});
+<?php endif; ?>
 
 function pindahTabEditAnggota(tab) {
     const isAkun = (tab === 'akun');

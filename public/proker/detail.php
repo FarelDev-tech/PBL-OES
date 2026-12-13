@@ -413,6 +413,39 @@ include __DIR__ . '/../../includes/header.php';
             <?php endif; ?>
         </div>
 
+        <?php
+        // Hitung jumlah panitia per divisi untuk filter tombol
+        $countPanitiaPerDivisi = [];
+        $countPanitiaTanpaDiv  = 0;
+        foreach ($daftarPanitia as $panItem) {
+            $dId = (int) ($panItem['id_divisi'] ?? 0);
+            if ($dId > 0) {
+                $countPanitiaPerDivisi[$dId] = ($countPanitiaPerDivisi[$dId] ?? 0) + 1;
+            } else {
+                $countPanitiaTanpaDiv++;
+            }
+        }
+        ?>
+
+        <?php if (!empty($daftarPanitia) && (!empty($daftarDivisi) || $countPanitiaTanpaDiv > 0)): ?>
+            <div class="panitia-divisi-filter" id="panitia-divisi-filter">
+                <button type="button" class="btn btn-sm btn-dark panitia-div-btn" data-div-id="all" onclick="filterPanitiaByDivisi('all', this)">
+                    Semua Divisi (<?php echo count($daftarPanitia); ?>)
+                </button>
+                <?php foreach ($daftarDivisi as $d): ?>
+                    <?php $dId = (int) $d['id_divisi']; $cnt = $countPanitiaPerDivisi[$dId] ?? 0; ?>
+                    <button type="button" class="btn btn-sm btn-outline panitia-div-btn" data-div-id="<?php echo $dId; ?>" onclick="filterPanitiaByDivisi('<?php echo $dId; ?>', this)">
+                        <?php echo e($d['nama_divisi']); ?> (<?php echo $cnt; ?>)
+                    </button>
+                <?php endforeach; ?>
+                <?php if ($countPanitiaTanpaDiv > 0): ?>
+                    <button type="button" class="btn btn-sm btn-outline panitia-div-btn" data-div-id="0" onclick="filterPanitiaByDivisi('0', this)">
+                        Belum Diatur (<?php echo $countPanitiaTanpaDiv; ?>)
+                    </button>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
         <?php if (empty($daftarPanitia)): ?>
             <div class="empty-state" style="border: none; padding: 48px 20px; text-align: center;">
                 <div class="empty-state-title" style="font-weight: 600; font-size: 15px; color: var(--oes-neutral-800); margin-bottom: 4px;">Belum Ada Panitia</div>
@@ -422,7 +455,7 @@ include __DIR__ . '/../../includes/header.php';
             </div>
         <?php else: ?>
             <div class="table-responsive">
-                <table class="oes-table">
+                <table class="oes-table" id="tabel-susunan-panitia">
                     <thead>
                         <tr>
                             <th>Nama</th>
@@ -444,9 +477,9 @@ include __DIR__ . '/../../includes/header.php';
                                 'jabatan'    => $pan['jabatan'],
                             ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
                             ?>
-                            <tr>
+                            <tr class="panitia-row" data-divisi-id="<?php echo (int) ($pan['id_divisi'] ?? 0); ?>">
                                 <td style="font-weight: 600; color: var(--oes-neutral-900);"><?php echo e($pan['nama']); ?></td>
-                                <td style="font-family: monospace; font-size: 12px; color: var(--oes-neutral-600);"><?php echo e($pan['nim']); ?></td>
+                                <td style="font-family: monospace; font-size: 12px; color: var(--oes-neutral-600); white-space: nowrap;"><?php echo e($pan['nim']); ?></td>
                                 <td><?php echo renderBadge($pan['nama_divisi'] ?? 'Belum Diatur'); ?></td>
                                 <td>
                                     <?php if ($pan['jabatan'] === 'Koordinator'): ?>
@@ -470,6 +503,11 @@ include __DIR__ . '/../../includes/header.php';
                                 <?php endif; ?>
                             </tr>
                         <?php endforeach; ?>
+                        <tr id="panitia-filter-empty" style="display: none;">
+                            <td colspan="<?php echo (!$isProkerReadOnly && $isAdmin) ? 5 : 4; ?>" style="text-align: center; padding: 32px 16px; color: var(--oes-neutral-500); font-size: 13px;">
+                                Belum ada panitia pada divisi ini.
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -672,22 +710,23 @@ include __DIR__ . '/../../includes/header.php';
                 <div class="modal-body">
                     <div class="form-group" style="margin-bottom: 14px;">
                         <label class="form-label">Divisi Tujuan *</label>
-                        <select name="id_divisi" class="form-select" style="width: 100%;" required>
+                        <select name="id_divisi" id="tambah-panitia-divisi" class="form-select" style="width: 100%;" required onchange="cekInfoKoorTambah()">
                             <option value="">Pilih Divisi</option>
                             <?php foreach ($daftarDivisi as $d): ?>
                                 <option value="<?php echo (int) $d['id_divisi']; ?>"><?php echo e($d['nama_divisi']); ?></option>
                             <?php endforeach; ?>
                         </select>
+                        <div id="info-tambah-panitia-koor" class="bg-oes-warning-bg text-oes-warning-text" style="display: none; margin-top: 8px; padding: 8px 12px; border-radius: var(--radius-md); font-size: 12px; font-weight: 500;"></div>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 14px;">
                         <label class="form-label">Jabatan di Proker *</label>
-                        <div style="display: flex; gap: 16px; padding: 10px 14px; background: var(--oes-neutral-50); border: 1px solid var(--oes-neutral-200); border-radius: var(--radius-md);">
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px;">
+                        <div class="panitia-mode-radios">
+                            <label class="panitia-mode-option">
                                 <input type="radio" name="jabatan" value="Anggota" checked onchange="gantiModePanitia('Anggota')">
                                 <span>Anggota <span style="font-size: 11px; color: var(--oes-neutral-500);">(Pilih banyak)</span></span>
                             </label>
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px;">
+                            <label class="panitia-mode-option">
                                 <input type="radio" name="jabatan" value="Koordinator" onchange="gantiModePanitia('Koordinator')">
                                 <span>Koordinator <span style="font-size: 11px; color: var(--oes-neutral-500);">(Maks 1 orang)</span></span>
                             </label>
@@ -695,7 +734,7 @@ include __DIR__ . '/../../includes/header.php';
                     </div>
 
                     <div class="form-group" id="box-anggota" style="margin-bottom: 0;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
                             <label class="form-label" style="margin: 0;">Pilih Calon Anggota *</label>
                             <div style="font-size: 11px; display: flex; gap: 8px;">
                                 <button type="button" onclick="centangSemuaCalon(true)" style="background: none; border: none; padding: 0; color: var(--oes-primary-700); font-weight: 600; cursor: pointer;">Pilih Semua</button>
@@ -705,37 +744,60 @@ include __DIR__ . '/../../includes/header.php';
                         </div>
 
                         <div style="margin-bottom: 8px;">
-                            <input type="text" class="form-control" placeholder="Cari nama atau NIM..." style="font-size: 12px; padding: 6px 10px;" oninput="filterCalon(this.value)">
+                            <input type="text" id="cari-calon-anggota" class="form-control" placeholder="Cari nama atau NIM anggota..." style="font-size: 12px; padding: 7px 11px;" oninput="filterCalon(this.value)">
                         </div>
 
-                        <div id="list-calon-anggota" style="max-height: 180px; overflow-y: auto; border: 1px solid var(--oes-neutral-200); border-radius: var(--radius-md); padding: 6px 10px; background: #fff;">
+                        <div id="list-calon-anggota" class="calon-list-box">
                             <?php if (empty($userBelumTerdaftar)): ?>
-                                <div style="font-size: 12px; color: var(--oes-neutral-400); text-align: center; padding: 14px;">
+                                <div class="calon-list-empty">
                                     Semua akun aktif sudah terdaftar di kepanitiaan proker ini.
                                 </div>
                             <?php else: ?>
                                 <?php foreach ($userBelumTerdaftar as $c): ?>
-                                    <label class="item-calon" style="display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-bottom: 1px solid var(--oes-neutral-100); font-size: 13px; cursor: pointer;">
-                                        <input type="checkbox" name="user_ids[]" value="<?php echo (int) $c['id_user']; ?>" class="cb-calon" onchange="hitungTerpilih()">
-                                        <span class="nama-calon" style="font-weight: 500;"><?php echo e($c['nama']); ?></span>
-                                        <span class="nim-calon" style="font-size: 11px; color: var(--oes-neutral-500); margin-left: auto;">NIM: <?php echo e($c['nim']); ?></span>
+                                    <label class="item-calon calon-item-row">
+                                        <input type="checkbox" name="user_ids[]" value="<?php echo (int) $c['id_user']; ?>" class="cb-calon calon-check" onchange="hitungTerpilih()">
+                                        <span class="calon-info">
+                                            <span class="nama-calon"><?php echo e($c['nama']); ?></span>
+                                            <span class="nim-calon">NIM: <?php echo e($c['nim']); ?></span>
+                                        </span>
                                     </label>
                                 <?php endforeach; ?>
+                                <div id="empty-calon-anggota" class="calon-list-empty" style="display: none;">
+                                    Tidak ada anggota yang cocok dengan pencarian.
+                                </div>
                             <?php endif; ?>
                         </div>
-                        <div id="counter-terpilih" style="font-size: 11px; color: var(--oes-neutral-500); margin-top: 5px;">0 anggota dipilih</div>
+                        <div id="counter-terpilih" style="font-size: 11px; color: var(--oes-neutral-500); margin-top: 6px;">0 anggota dipilih</div>
                     </div>
 
                     <div class="form-group" id="box-koor" style="display: none; margin-bottom: 0;">
-                        <label class="form-label">Pilih Koordinator Divisi *</label>
-                        <select name="id_user_koor" id="select-calon-koor" class="form-select" style="width: 100%;">
-                            <option value="">Pilih 1 calon Koordinator</option>
-                            <?php foreach ($userBelumTerdaftar as $c): ?>
-                                <option value="<?php echo (int) $c['id_user']; ?>">
-                                    <?php echo e($c['nama']); ?> (<?php echo e($c['nim']); ?>)
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                        <label class="form-label" style="margin-bottom: 6px;">Pilih Koordinator Divisi *</label>
+                        <div style="margin-bottom: 8px;">
+                            <input type="text" id="cari-calon-koor" class="form-control" placeholder="Cari nama atau NIM calon koordinator..." style="font-size: 12px; padding: 7px 11px;" oninput="filterCalonKoor(this.value)">
+                        </div>
+
+                        <div id="list-calon-koor" class="calon-list-box">
+                            <?php if (empty($userBelumTerdaftar)): ?>
+                                <div class="calon-list-empty">
+                                    Semua akun aktif sudah terdaftar di kepanitiaan proker ini.
+                                </div>
+                            <?php else: ?>
+                                <?php foreach ($userBelumTerdaftar as $c): ?>
+                                    <label class="item-calon-koor calon-item-row">
+                                        <input type="radio" name="id_user_koor" value="<?php echo (int) $c['id_user']; ?>" class="rb-calon-koor calon-check" onchange="updateTerpilihKoor(this)" data-nama="<?php echo e($c['nama']); ?>" data-nim="<?php echo e($c['nim']); ?>">
+                                        <span class="calon-info">
+                                            <span class="nama-calon-koor nama-calon"><?php echo e($c['nama']); ?></span>
+                                            <span class="nim-calon-koor nim-calon">NIM: <?php echo e($c['nim']); ?></span>
+                                        </span>
+                                    </label>
+                                <?php endforeach; ?>
+                                <div id="empty-calon-koor" class="calon-list-empty" style="display: none;">
+                                    Tidak ada calon koordinator yang cocok dengan pencarian.
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                        <div id="info-terpilih-koor" style="font-size: 11px; color: var(--oes-neutral-500); margin-top: 6px;">Belum ada koordinator dipilih</div>
+
                         <div class="alert-box-neutral" style="font-size: 12px; margin-top: 10px; margin-bottom: 0;">
                             💡 Setiap divisi hanya boleh memiliki <strong>1 Koordinator</strong>. Role sistem akun otomatis disesuaikan.
                         </div>
@@ -755,7 +817,7 @@ include __DIR__ . '/../../includes/header.php';
                 <h3 class="modal-title">Atur Divisi &amp; Jabatan</h3>
                 <button type="button" class="modal-close" onclick="tutupPopup('modal-atur-jabatan')">&times;</button>
             </div>
-            <form method="post" action="proses.php">
+            <form method="post" action="proses.php" onsubmit="return cekSubmitAturJabatan(this);">
                 <?php echo csrfField(); ?>
                 <input type="hidden" name="aksi" value="atur_jabatan">
                 <input type="hidden" name="id_proker" value="<?php echo $idProker; ?>">
@@ -768,7 +830,7 @@ include __DIR__ . '/../../includes/header.php';
 
                     <div class="form-group" style="margin-bottom: 14px;">
                         <label class="form-label">Divisi *</label>
-                        <select name="id_divisi" id="atur-select-divisi" class="form-select" style="width: 100%;" required>
+                        <select name="id_divisi" id="atur-select-divisi" class="form-select" style="width: 100%;" required onchange="cekInfoAturJabatan()">
                             <?php foreach ($daftarDivisi as $d): ?>
                                 <option value="<?php echo (int) $d['id_divisi']; ?>"><?php echo e($d['nama_divisi']); ?></option>
                             <?php endforeach; ?>
@@ -777,10 +839,11 @@ include __DIR__ . '/../../includes/header.php';
 
                     <div class="form-group" style="margin-bottom: 0;">
                         <label class="form-label">Jabatan *</label>
-                        <select name="jabatan" id="atur-select-jabatan" class="form-select" style="width: 100%;" required>
+                        <select name="jabatan" id="atur-select-jabatan" class="form-select" style="width: 100%;" required onchange="cekInfoAturJabatan()">
                             <option value="Anggota">Anggota</option>
                             <option value="Koordinator">Koordinator</option>
                         </select>
+                        <div id="info-atur-jabatan-koor" class="bg-oes-warning-bg text-oes-warning-text" style="display: none; margin-top: 8px; padding: 8px 12px; border-radius: var(--radius-md); font-size: 12px; font-weight: 500;"></div>
                     </div>
                 </div>
                 <div class="modal-footer" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -910,7 +973,69 @@ include __DIR__ . '/../../includes/header.php';
     </form>
 <?php endif; ?>
 
+<?php
+$koordinatorPerDivisiMap = [];
+foreach ($daftarPanitia as $panKoor) {
+    if (($panKoor['jabatan'] ?? '') === 'Koordinator' && !empty($panKoor['id_divisi'])) {
+        $koordinatorPerDivisiMap[(int) $panKoor['id_divisi']] = [
+            'id_panitia'  => (int) $panKoor['id_panitia'],
+            'nama'        => $panKoor['nama'] ?? '',
+            'nama_divisi' => $panKoor['nama_divisi'] ?? 'Divisi ini',
+        ];
+    }
+}
+?>
 <script>
+const koordinatorPerDivisi = <?php echo json_encode($koordinatorPerDivisiMap, JSON_UNESCAPED_UNICODE); ?>;
+
+function cekInfoAturJabatan() {
+    const idPanitia = parseInt(document.getElementById('atur-id-panitia')?.value || '0', 10);
+    const idDivisi  = parseInt(document.getElementById('atur-select-divisi')?.value || '0', 10);
+    const jabatan   = document.getElementById('atur-select-jabatan')?.value || 'Anggota';
+    const infoEl    = document.getElementById('info-atur-jabatan-koor');
+    const selJab    = document.getElementById('atur-select-jabatan');
+
+    const existing = (jabatan === 'Koordinator' && idDivisi > 0) ? koordinatorPerDivisi[idDivisi] : null;
+    const isConflict = !!(existing && existing.id_panitia !== idPanitia);
+
+    if (infoEl) {
+        if (isConflict) {
+            infoEl.textContent = '⚠ Koordinator untuk ' + existing.nama_divisi + ' sudah ada (' + existing.nama + ').';
+            infoEl.style.display = 'block';
+        } else {
+            infoEl.textContent = '';
+            infoEl.style.display = 'none';
+        }
+    }
+    if (selJab) selJab.style.borderColor = isConflict ? 'var(--oes-warning-text)' : '';
+    return !isConflict;
+}
+
+function cekInfoKoorTambah() {
+    const modeRadio = document.querySelector('#modal-tambah-panitia input[name="jabatan"]:checked');
+    const jabatan   = modeRadio ? modeRadio.value : 'Anggota';
+    const idDivisi  = parseInt(document.getElementById('tambah-panitia-divisi')?.value || '0', 10);
+    const infoEl    = document.getElementById('info-tambah-panitia-koor');
+    const selDiv    = document.getElementById('tambah-panitia-divisi');
+
+    const existing = (jabatan === 'Koordinator' && idDivisi > 0) ? koordinatorPerDivisi[idDivisi] : null;
+    if (infoEl) {
+        if (existing) {
+            infoEl.textContent = '⚠ Koordinator untuk ' + existing.nama_divisi + ' sudah ada (' + existing.nama + ').';
+            infoEl.style.display = 'block';
+        } else {
+            infoEl.textContent = '';
+            infoEl.style.display = 'none';
+        }
+    }
+    if (selDiv) selDiv.style.borderColor = existing ? 'var(--oes-warning-text)' : '';
+    return !existing;
+}
+
+function cekSubmitAturJabatan(form) {
+    return cekInfoAturJabatan();
+}
+
 function validasiBatasTanggal(inputTgl, label) {
     if (!inputTgl) return true;
     inputTgl.style.borderColor = '';
@@ -1153,25 +1278,46 @@ function bukaModalAturJabatan(pan) {
     document.getElementById('atur-nama-panitia').textContent = pan.nama;
     document.getElementById('atur-select-divisi').value   = pan.id_divisi;
     document.getElementById('atur-select-jabatan').value  = pan.jabatan;
+    cekInfoAturJabatan();
     bukaPopup('modal-atur-jabatan');
+}
+
+function filterPanitiaByDivisi(divId, btnEl) {
+    document.querySelectorAll('#panitia-divisi-filter .panitia-div-btn').forEach(btn => {
+        btn.classList.remove('btn-dark');
+        btn.classList.add('btn-outline');
+    });
+    if (btnEl) {
+        btnEl.classList.remove('btn-outline');
+        btnEl.classList.add('btn-dark');
+    }
+
+    let visibleCount = 0;
+    document.querySelectorAll('#tabel-susunan-panitia tbody tr.panitia-row').forEach(row => {
+        const match = (divId === 'all' || row.dataset.divisiId === String(divId));
+        row.style.display = match ? '' : 'none';
+        if (match) visibleCount++;
+    });
+
+    const emptyRow = document.getElementById('panitia-filter-empty');
+    if (emptyRow) emptyRow.style.display = visibleCount === 0 ? '' : 'none';
 }
 
 function gantiModePanitia(mode) {
     const boxAnggota = document.getElementById('box-anggota');
     const boxKoor    = document.getElementById('box-koor');
-    const selKoor    = document.getElementById('select-calon-koor');
+    setTimeout(cekInfoKoorTambah, 0);
 
     if (mode === 'Koordinator') {
         boxAnggota.style.display = 'none';
         boxKoor.style.display    = 'block';
-        if (selKoor) selKoor.required = true;
     } else {
         boxAnggota.style.display = 'block';
         boxKoor.style.display    = 'none';
-        if (selKoor) {
-            selKoor.required = false;
-            selKoor.value    = '';
-        }
+        document.querySelectorAll('.rb-calon-koor').forEach(r => { r.checked = false; });
+        document.querySelectorAll('.item-calon-koor').forEach(el => el.classList.remove('is-selected'));
+        const infoKoor = document.getElementById('info-terpilih-koor');
+        if (infoKoor) infoKoor.textContent = 'Belum ada koordinator dipilih';
     }
 }
 
@@ -1189,15 +1335,54 @@ function centangSemuaCalon(status) {
 function filterCalon(q) {
     q = q.toLowerCase().trim();
     const items = document.querySelectorAll('.item-calon');
+    let shown = 0;
     items.forEach(item => {
         const nama = item.querySelector('.nama-calon')?.textContent.toLowerCase() || '';
         const nim  = item.querySelector('.nim-calon')?.textContent.toLowerCase() || '';
-        item.style.display = (q === '' || nama.includes(q) || nim.includes(q)) ? 'flex' : 'none';
+        const match = (q === '' || nama.includes(q) || nim.includes(q));
+        item.style.display = match ? 'flex' : 'none';
+        if (match) shown++;
     });
+    const emptyEl = document.getElementById('empty-calon-anggota');
+    if (emptyEl) emptyEl.style.display = (items.length > 0 && shown === 0) ? 'block' : 'none';
+}
+
+function filterCalonKoor(q) {
+    q = q.toLowerCase().trim();
+    const items = document.querySelectorAll('.item-calon-koor');
+    let shown = 0;
+    items.forEach(item => {
+        const nama = item.querySelector('.nama-calon-koor')?.textContent.toLowerCase() || '';
+        const nim  = item.querySelector('.nim-calon-koor')?.textContent.toLowerCase() || '';
+        const match = (q === '' || nama.includes(q) || nim.includes(q));
+        item.style.display = match ? 'flex' : 'none';
+        if (match) shown++;
+    });
+    const emptyEl = document.getElementById('empty-calon-koor');
+    if (emptyEl) emptyEl.style.display = (items.length > 0 && shown === 0) ? 'block' : 'none';
+}
+
+function updateTerpilihKoor(radio) {
+    document.querySelectorAll('.item-calon-koor').forEach(el => el.classList.remove('is-selected'));
+    if (radio && radio.checked) {
+        radio.closest('.item-calon-koor')?.classList.add('is-selected');
+        const infoEl = document.getElementById('info-terpilih-koor');
+        if (infoEl) {
+            infoEl.innerHTML = 'Koordinator terpilih: <strong>' + escapeHtmlPanitia(radio.dataset.nama || '') + '</strong> (' + escapeHtmlPanitia(radio.dataset.nim || '') + ')';
+        }
+    }
+}
+
+function escapeHtmlPanitia(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function hitungTerpilih() {
     const checked = document.querySelectorAll('.cb-calon:checked').length;
+    document.querySelectorAll('.item-calon').forEach(item => {
+        const cb = item.querySelector('.cb-calon');
+        item.classList.toggle('is-selected', !!(cb && cb.checked));
+    });
     const el = document.getElementById('counter-terpilih');
     if (el) el.textContent = checked + ' anggota dipilih';
 }
@@ -1219,8 +1404,11 @@ function cekSubmitPanitia(form) {
             return false;
         }
     } else {
-        const selKoor = document.getElementById('select-calon-koor');
-        if (!selKoor || !selKoor.value) {
+        if (!cekInfoKoorTambah()) {
+            return false;
+        }
+        const koorChecked = form.querySelector('input[name="id_user_koor"]:checked');
+        if (!koorChecked || !koorChecked.value) {
             bukaPopupKonfirmasi({
                 judul: 'Pilih Calon Koordinator',
                 deskripsi: 'Silakan pilih 1 orang calon Koordinator untuk divisi yang dipilih.',
