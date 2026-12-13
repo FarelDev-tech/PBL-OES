@@ -145,7 +145,7 @@ include __DIR__ . '/../../includes/header.php';
                 aria-selected="<?php echo $idx === 0 ? 'true' : 'false'; ?>"
                 data-col-index="<?php echo $idx; ?>">
             <span><?php echo e($namaKolom); ?></span>
-            <span class="kanban-col-tab-count" style="background: <?php echo $warna; ?>;"><?php echo count($cards); ?></span>
+            <span class="kanban-col-tab-count" style="--tab-count-bg: <?php echo $warna; ?>;"><?php echo count($cards); ?></span>
         </button>
     <?php endforeach; ?>
 </div>

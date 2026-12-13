@@ -940,6 +940,7 @@ button, input, select, textarea {
     height: 19px;
     padding: 0 6px;
     border-radius: var(--radius-full);
+    background-color: var(--tab-count-bg);
     color: var(--oes-white);
     font-size: 10px;
     font-weight: 700;
@@ -949,7 +950,7 @@ button, input, select, textarea {
 }
 
 .kanban-col-tab.active .kanban-col-tab-count {
-    background-color: rgba(255, 255, 255, 0.22) !important;
+    background-color: rgba(255, 255, 255, 0.22);
 }
 
 .kanban-btn-mulai {
