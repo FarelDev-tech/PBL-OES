@@ -2216,3 +2216,145 @@ body.sidebar-open-lock {
         min-height: 42px;
     }
 }
+
+/* =========================================================================
+   13. KEPANITIAAN: FILTER DIVISI & LIST CALON ANGGOTA/KOORDINATOR RESPONSIF
+   ========================================================================= */
+.panitia-divisi-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--oes-neutral-200);
+    background-color: var(--oes-white);
+}
+
+.panitia-mode-radios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    padding: 10px 14px;
+    background-color: var(--oes-canvas-50);
+    border: 1px solid var(--oes-neutral-200);
+    border-radius: var(--radius-md);
+}
+
+.panitia-mode-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--oes-neutral-900);
+}
+
+.calon-list-box {
+    max-height: 210px;
+    overflow-y: auto;
+    border: 1px solid var(--oes-neutral-200);
+    border-radius: var(--radius-md);
+    background-color: var(--oes-white);
+    padding: 4px;
+}
+
+.calon-item-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--oes-neutral-100);
+    border-radius: var(--radius-s);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+
+.calon-item-row:last-of-type {
+    border-bottom: none;
+}
+
+.calon-item-row:hover {
+    background-color: var(--oes-canvas-50);
+}
+
+.calon-item-row.is-selected {
+    background-color: var(--oes-primary-50);
+}
+
+.calon-check {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    accent-color: var(--oes-primary-800);
+    cursor: pointer;
+}
+
+.calon-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.calon-info .nama-calon {
+    font-weight: 500;
+    color: var(--oes-neutral-900);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.calon-info .nim-calon {
+    flex-shrink: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    color: var(--oes-neutral-700);
+    background-color: var(--oes-neutral-100);
+    border: 1px solid var(--oes-neutral-200);
+    padding: 2px 8px;
+    border-radius: var(--radius-s);
+    white-space: nowrap;
+}
+
+.calon-list-empty {
+    font-size: 12px;
+    color: var(--oes-neutral-500);
+    text-align: center;
+    padding: 16px 12px;
+}
+
+@media (max-width: 640px) {
+    .panitia-divisi-filter {
+        padding: 12px 16px;
+        gap: 6px;
+    }
+
+    .calon-item-row {
+        align-items: flex-start;
+        padding: 9px 10px;
+    }
+
+    .calon-check {
+        margin-top: 2px;
+    }
+
+    .calon-info {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .calon-info .nama-calon {
+        white-space: normal;
+        word-break: break-word;
+        line-height: 1.3;
+    }
+
+    .calon-info .nim-calon {
+        margin-left: 0;
+        font-size: 11px;
+    }
+}

@@ -406,6 +406,30 @@ class ProkerModel
         return (int) $stmt->fetchColumn();
     }
 
+    public function getKoordinatorDivisi(int $idProker, int $idDivisi, int $excludeIdPanitia = 0): ?array
+    {
+        if ($idProker <= 0 || $idDivisi <= 0) {
+            return null;
+        }
+        $sql = "SELECT pp.id_panitia, pp.id_user, u.nama, d.nama_divisi
+                FROM panitia_proker pp
+                JOIN users u ON pp.id_user = u.id_user
+                LEFT JOIN divisi d ON pp.id_divisi = d.id_divisi
+                WHERE pp.id_proker = :p
+                  AND pp.id_divisi = :d
+                  AND pp.jabatan = 'Koordinator'";
+        $params = ['p' => $idProker, 'd' => $idDivisi];
+        if ($excludeIdPanitia > 0) {
+            $sql .= " AND pp.id_panitia <> :ex";
+            $params['ex'] = $excludeIdPanitia;
+        }
+        $sql .= " LIMIT 1";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute($params);
+        $res = $stmt->fetch();
+        return $res ?: null;
+    }
+
     public function setKoordinatorDivisi(int $idProker, int $idDivisi, int $idUserKoor): void
     {
         $stmtReset = $this->conn->prepare(

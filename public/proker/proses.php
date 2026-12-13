@@ -275,6 +275,26 @@ try {
             exit;
         }
 
+        if ($jabatan === 'Koordinator') {
+            if (empty($idDivisi)) {
+                setFlash('error', 'Divisi wajib dipilih untuk jabatan Koordinator.');
+                header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+                exit;
+            }
+            if (count($userIds) > 1) {
+                setFlash('error', 'Setiap divisi hanya boleh memiliki 1 Koordinator.');
+                header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+                exit;
+            }
+            $koorAda = $prokerModel->getKoordinatorDivisi($idProker, $idDivisi);
+            if ($koorAda) {
+                $nmDiv = $koorAda['nama_divisi'] ?: 'Divisi ini';
+                setFlash('error', "{$nmDiv} sudah memiliki Koordinator ({$koorAda['nama']}). Setiap divisi hanya boleh memiliki 1 Koordinator.");
+                header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+                exit;
+            }
+        }
+
         $jumlah = $prokerModel->addBatchPanitia($idProker, $userIds, $idDivisi, $jabatan);
         foreach ($userIds as $uid) {
             $prokerModel->syncUserRole((int) $uid);
@@ -286,6 +306,21 @@ try {
         $idPanitia = (int) ($_POST['id_panitia'] ?? 0);
         $idDivisi  = !empty($_POST['id_divisi']) ? (int) $_POST['id_divisi'] : null;
         $jabatan   = in_array($_POST['jabatan'] ?? '', ['Anggota', 'Koordinator'], true) ? $_POST['jabatan'] : 'Anggota';
+
+        if ($jabatan === 'Koordinator') {
+            if (empty($idDivisi)) {
+                setFlash('error', 'Divisi wajib dipilih untuk jabatan Koordinator.');
+                header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+                exit;
+            }
+            $koorAda = $prokerModel->getKoordinatorDivisi($idProker, $idDivisi, $idPanitia);
+            if ($koorAda) {
+                $nmDiv = $koorAda['nama_divisi'] ?: 'Divisi ini';
+                setFlash('error', "{$nmDiv} sudah memiliki Koordinator ({$koorAda['nama']}). Setiap divisi hanya boleh memiliki 1 Koordinator.");
+                header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+                exit;
+            }
+        }
 
         $idUserPanitia = $prokerModel->getIdUserByPanitia($idPanitia);
         $prokerModel->updateJabatanPanitia($idPanitia, $idDivisi, $jabatan);
