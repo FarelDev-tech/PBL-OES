@@ -74,11 +74,35 @@ if (!defined('LB_STYLES_LOADED')) { define('LB_STYLES_LOADED', true); ?>
     .lb-more { display:block; text-align:center; padding:10px; font-size:13px; font-weight:500; color:var(--lb-p500); text-decoration:none; background:#fff; border:1px solid var(--lb-p500); border-radius:var(--lb-r-full); }
     .lb-more:hover { background:var(--lb-p100); color:var(--lb-p600); border-color:var(--lb-p600); }
 
+    .lb-row-name small.lb-row-meta { display:none; }
+
+    /* ===== Responsif ===== */
+    /* Tablet: sembunyikan kolom Peran agar kolom poin tetap terbaca */
+    @media (max-width: 1024px) {
+        .lb-list-head, .lb-row { grid-template-columns:40px minmax(120px,2fr) 78px 78px 78px 74px 48px; gap:8px; padding:0 24px 0 28px; }
+        .lb-list-head > span:nth-child(3), .lb-row > .lb-pill { display:none; }
+        .lb-champs { gap:12px; }
+        .lb-champ-stats b { font-size:14px; }
+    }
+    /* HP / tablet kecil: kartu juara ditumpuk, baris daftar jadi ringkas */
     @media (max-width: 760px) {
-        .lb-champs { grid-template-columns:1fr; margin-top:-30px; max-width:420px; }
+        .lb-watermark { font-size:clamp(44px, 20vw, 84px); }
+        .lb-champs { grid-template-columns:1fr; margin-top:-26px; max-width:420px; gap:14px; }
         .lb-champ.c1 { order:1; transform:none; } .lb-champ.c2 { order:2; } .lb-champ.c3 { order:3; }
-        .lb-list-head, .lb-row { grid-template-columns:34px minmax(0,1fr) 78px; padding:0 20px 0 22px; }
-        .lb-list-head .hide-m, .lb-row .hide-m { display:none; }
+        .lb-champ-empty { min-height:80px; }
+        .lb-list-head { display:none; }
+        .lb-row { grid-template-columns:30px minmax(0,1fr) auto; gap:10px; padding:10px 14px; min-height:62px; }
+        .lb-row.lb-top::before { inset:0; transform:none; }
+        .lb-row .hide-m { display:none; }
+        .lb-row-rank { text-align:center; }
+        .lb-row-name small { display:none; }
+        .lb-row-name small.lb-row-meta { display:block; white-space:normal; line-height:1.35; margin-top:1px; }
+        .lb-badge-score { justify-self:end; }
+    }
+    @media (max-width: 400px) {
+        .lb-champ-stats { gap:4px; }
+        .lb-champ-stats small { font-size:9.5px; }
+        .lb-row-av { width:30px; height:30px; font-size:11px; }
     }
     @media print {
         .lb-tabs { display:none; }

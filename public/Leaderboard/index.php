@@ -77,6 +77,20 @@ $namaCakupan = $prokerTerpilih ? $prokerTerpilih['nama_proker'] : 'Semua Proker'
     .lb-bar-lbl { font-size:10px; color:var(--lb-n500); margin-top:6px; white-space:nowrap; }
     .lb-print-title { display:none; }
 
+    @media (max-width: 760px) {
+        .lb-head h1 { font-size:19px; }
+        .lb-cards { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+        .lb-card { padding:12px; }
+        .lb-card-value { font-size:21px; }
+        .lb-panel { padding:12px; }
+        .lb-chart { gap:4px; height:150px; }
+        .lb-bar-lbl { font-size:9px; }
+        .lb-bar-val { font-size:10px; }
+    }
+    @media (max-width: 400px) {
+        .lb-cards { grid-template-columns:1fr; }
+    }
+
     @media print {
         .oes-sidebar, .oes-topbar, .lb-noprint, .flash-banner { display:none !important; }
         .app-main, .page-content { margin:0 !important; padding:0 !important; width:100% !important; }
