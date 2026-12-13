@@ -2987,7 +2987,6 @@ button, input, select, textarea {
 
 /* =========================================================================
    JOBDESK PROKER (tab di detail proker) + RESPONSIVE
-   Tanpa !important: spesifisitas dinaikkan lewat .oes-table.jd-table
    ========================================================================= */
 .jd-card-head,
 .jd-filter-row {
@@ -3172,7 +3171,7 @@ button, input, select, textarea {
         text-align: center;
     }
 
-    /* Modal hampir full-screen, input 16px (cegah auto-zoom iOS) */
+    /* Modal hampir full-screen, ukuran form diringkas untuk HP */
     #modal-jobdesk {
         padding: 10px;
     }
@@ -3185,12 +3184,40 @@ button, input, select, textarea {
     }
 
     #modal-jobdesk .modal-title {
-        font-size: 18px;
+        font-size: 17px;
     }
 
+    /* Input selebar kolom */
     #modal-jobdesk .form-control,
     #modal-jobdesk .form-select {
-        font-size: 16px;
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+
+    #modal-jobdesk .form-label {
+        font-size: 12px;
+        margin-bottom: 4px;
+    }
+
+    /* Tenggat dan Bobot Poin tetap berdampingan */
+    #modal-jobdesk .form-row-2 {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    #modal-jobdesk .modal-header {
+        margin-bottom: 12px;
+    }
+
+    #modal-jobdesk .modal-footer {
+        margin-top: 14px;
+    }
+
+    #modal-jobdesk .modal-footer .btn {
+        padding: 9px 12px;
     }
 }
 
