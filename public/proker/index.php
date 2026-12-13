@@ -31,6 +31,7 @@ if (!$isAdmin) {
 }
 
 include __DIR__ . '/../../includes/header.php';
+include_once __DIR__ . '/../../includes/readmore.php';
 ?>
 
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
@@ -90,7 +91,7 @@ include __DIR__ . '/../../includes/header.php';
                     </div>
 
                     <?php if (!empty($pk['deskripsi'])): ?>
-                        <p class="text-[13px] text-oes-neutral-700 mt-2 mb-3.5 leading-relaxed">
+                        <p class="text-[13px] text-oes-neutral-700 mt-2 mb-3.5 leading-relaxed rm-text" data-readmore>
                             <?php echo e($pk['deskripsi']); ?>
                         </p>
                     <?php endif; ?>
