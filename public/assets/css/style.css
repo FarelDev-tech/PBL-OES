@@ -896,6 +896,62 @@ button, input, select, textarea {
     gap: 12px;
 }
 
+.kanban-col-tabs {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-bottom: 12px;
+    padding-bottom: 2px;
+}
+
+.kanban-col-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.kanban-col-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+    padding: 7px 12px;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--oes-neutral-200);
+    background-color: var(--oes-white);
+    color: var(--oes-neutral-700);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.kanban-col-tab.active {
+    background-color: var(--oes-primary-950);
+    border-color: var(--oes-primary-950);
+    color: var(--oes-white);
+    font-weight: 600;
+}
+
+.kanban-col-tab-count {
+    min-width: 19px;
+    height: 19px;
+    padding: 0 6px;
+    border-radius: var(--radius-full);
+    color: var(--oes-white);
+    font-size: 10px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.kanban-col-tab.active .kanban-col-tab-count {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+}
+
 .kanban-btn-mulai {
     padding: 5px 11px;
     font-size: 11px;
@@ -1925,13 +1981,49 @@ button, input, select, textarea {
     .page-content {
         padding: 24px 20px;
     }
+    .kanban-col-tabs {
+        display: flex;
+    }
     .kanban-board,
     .kanban-board.kanban-cols-5 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        overflow-x: visible;
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 14px;
+        align-items: flex-start;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+        padding-bottom: 12px;
     }
     .kanban-col {
-        min-height: 280px;
+        flex: 0 0 320px;
+        width: 320px;
+        min-height: 0;
+        max-height: none;
+        display: flex;
+        flex-direction: column;
+        scroll-snap-align: start;
+    }
+    .kanban-cards {
+        max-height: none;
+        overflow-y: visible;
+    }
+    .kanban-col.kanban-col-scrollable .kanban-cards {
+        max-height: 250px;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: var(--oes-neutral-300) transparent;
+        padding-right: 4px;
+    }
+    .kanban-col.kanban-col-scrollable .kanban-cards::-webkit-scrollbar {
+        width: 5px;
+    }
+    .kanban-col.kanban-col-scrollable .kanban-cards::-webkit-scrollbar-thumb {
+        background-color: var(--oes-neutral-300);
+        border-radius: var(--radius-full);
     }
     .cards-grid-2,
     .hero-banner-grid,
@@ -2011,11 +2103,15 @@ button, input, select, textarea {
     }
     .kanban-board,
     .kanban-board.kanban-cols-5 {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 14px;
+        gap: 12px;
+        padding-bottom: 10px;
     }
     .kanban-col {
+        flex: 0 0 85%;
+        width: 85%;
+        max-width: 320px;
         min-height: 0;
+        max-height: none;
         padding: 14px;
     }
     .kanban-empty-box {
