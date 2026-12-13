@@ -102,6 +102,7 @@ $ringkas            = $lbBatasBaris !== null;
                         <?php endif; ?>
                     </span>
                     <small><?php echo $isAdmin ? e($r['nim']) : e(labelRole($r['role'])); ?></small>
+                    <small class="lb-row-meta">Presensi <?php echo formatPoin($r['poin_presensi'] ?? 0); ?> · Jobdesk <?php echo formatPoin($r['poin_jobdesk'] ?? 0); ?> · Lainnya <?php echo formatPoin($r['poin_lainnya'] ?? 0); ?></small>
                 </span>
             </span>
             <span class="lb-pill lb-hide-mobile <?php echo $r['role'] === 'koordinator' ? 'lb-pill-koor' : ''; ?>"><?php echo e(labelRole($r['role'])); ?></span>
