@@ -91,8 +91,7 @@ include __DIR__ . '/../../includes/header.php';
             $statusKartu     = $k['status_kartu'];
             $belumDilengkapi = ($k['status_detail'] === 'Belum Dilengkapi');
             $cekWaktu        = $presensiModel->cekWaktuPresensi($k);
-            $bolehJadwal     = $cekWaktu['bisa'] || ($statusKartu === 'Ditolak' && ($cekWaktu['status'] ?? '') === 'berakhir' && ($k['status_sesi'] ?? '') === 'Dibuka');
-            $bisaPresensi    = ($bolehJadwal && in_array($statusKartu, ['Belum Presensi', 'Ditolak'], true));
+            $bisaPresensi    = ($cekWaktu['bisa'] && in_array($statusKartu, ['Belum Presensi', 'Ditolak'], true));
             ?>
             <div class="bg-white border border-oes-neutral-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
                 <div>

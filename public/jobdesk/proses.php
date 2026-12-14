@@ -34,8 +34,8 @@ $proker = $prokerModel->getById($idProker);
 if (!$proker) {
     kembali('error', 'Program kerja tidak ditemukan.', '../proker/index.php');
 }
-if (in_array($proker['status_proker'] ?? '', ['Selesai', 'Nonaktif'], true)) {
-    kembali('error', 'Program kerja sudah berstatus ' . $proker['status_proker'] . '. Jobdesk hanya dapat dilihat.', $back);
+if (isProkerTerkunci($proker)) {
+    kembali('error', alasanProkerTerkunci($proker), $back);
 }
 
 $panitiaUser  = $prokerModel->getPanitiaUser($currentUserId, $idProker);
@@ -44,13 +44,13 @@ $idDivisiKoor = $isKoor ? (int) ($panitiaUser['id_divisi'] ?? 0) : 0;
 
 try {
     // Jobdesk milik proker ini (dipakai edit/hapus/atur penerima)
-    $ambilJobdesk = function () use ($jobdeskModel, $idProker, $back) {
+    $ambilJobdesk = function () use ($jobdeskModel, $idProker, $proker, $back) {
         $j = $jobdeskModel->getById((int) ($_POST['id_jobdesk'] ?? 0));
         if (!$j || (int) $j['id_proker'] !== $idProker) {
             kembali('error', 'Jobdesk tidak ditemukan.', $back);
         }
-        if ($j['status_kanban'] === 'Closed') {
-            kembali('error', 'Jobdesk yang sudah Closed tidak dapat diubah.', $back);
+        if (isJobdeskTerkunci($j, $proker)) {
+            kembali('error', alasanJobdeskTerkunci($j, $proker), $back);
         }
         return $j;
     };
@@ -85,14 +85,9 @@ try {
             if (!$d || $d->format('Y-m-d') !== $deadline) {
                 kembali('error', 'Format tenggat waktu tidak valid.', $back);
             }
-            if ((!empty($proker['tanggal_mulai']) && $deadline < $proker['tanggal_mulai']) ||
-                (!empty($proker['tanggal_selesai']) && $deadline > $proker['tanggal_selesai'])) {
-                kembali(
-                    'error',
-                    'Tenggat waktu jobdesk (' . formatTanggal($deadline) . ') harus berada di dalam rentang tanggal program kerja (' .
-                    formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').',
-                    $back
-                );
+            $errTgl = validasiTanggalDalamProker($deadline, $proker, true, 'Tenggat waktu jobdesk');
+            if ($errTgl !== null) {
+                kembali('error', $errTgl, $back);
             }
         }
 

@@ -31,7 +31,8 @@ $_SESSION['active_proker_id'] = $idProker;
 $activeRole       = $_SESSION['role'] ?? 'anggota';
 $currentUserId    = (int) ($_SESSION['user_id'] ?? 0);
 $isAdmin          = isAdminRole($activeRole);
-$isProkerReadOnly = in_array($proker['status_proker'] ?? '', ['Selesai', 'Nonaktif'], true);
+$isProkerReadOnly = isProkerTerkunci($proker);
+$minTglBaru       = tanggalMinimalBaru($proker);
 
 $panitiaUser    = $prokerModel->getPanitiaUser($currentUserId, $idProker);
 $isKoorProker   = ($panitiaUser && $panitiaUser['jabatan'] === 'Koordinator');
@@ -86,11 +87,7 @@ include __DIR__ . '/../../includes/header.php';
     </div>
     <?php if ($isProkerReadOnly): ?>
         <div class="alert-box-neutral" style="margin-top: 14px; font-size: 12px; background-color: var(--oes-warning-bg); color: var(--oes-warning-text); border: 1px solid var(--oes-warning-border);">
-            <?php if (($proker['status_proker'] ?? '') === 'Nonaktif'): ?>
-                Program kerja ini berstatus <strong>Nonaktif (Arsip Histori)</strong>. Seluruh data hanya dapat dilihat (mode baca saja).
-            <?php else: ?>
-                Program kerja ini sudah berstatus <strong>Selesai</strong>. Seluruh data kegiatan, kepanitiaan, dan jobdesk bersifat baca saja (tidak dapat ditambah atau diubah).
-            <?php endif; ?>
+            <?php echo e(alasanProkerTerkunci($proker)); ?>
         </div>
     <?php endif; ?>
 </div>
@@ -188,9 +185,12 @@ include __DIR__ . '/../../includes/header.php';
                                 <?php if (!$isProkerReadOnly && ($isAdmin || $isKoorProker)): ?>
                                 <?php
                                 $canKelolaKeg = $isAdmin || ($isKoorProker && (empty($keg['id_divisi']) || (int) ($keg['id_divisi'] ?? 0) === $idDivisiKoor));
+                                $kegBerakhir  = ($keg['status_detail'] !== 'Belum Dilengkapi' && isKegiatanBerakhir($keg));
                                 ?>
                                 <td style="text-align: right;">
-                                    <?php if ($canKelolaKeg): ?>
+                                    <?php if ($kegBerakhir): ?>
+                                        <span class="oes-badge badge-neutral" title="Tanggal/waktu kegiatan telah berakhir">Terkunci</span>
+                                    <?php elseif ($canKelolaKeg): ?>
                                         <div style="display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end;">
                                             <button type="button" class="btn <?php echo ($keg['status_detail'] === 'Belum Dilengkapi') ? 'btn-primary' : 'btn-outline'; ?> btn-sm"
                                                     onclick='bukaModalAturPelaksanaan(<?php echo json_encode([
@@ -200,7 +200,7 @@ include __DIR__ . '/../../includes/header.php';
                                                         "bobot_poin"       => (int) ($keg["bobot_poin"] ?? 20),
                                                         "id_divisi"        => (int) ($keg["id_divisi"] ?? 0),
                                                         "nama_divisi"      => $keg["nama_divisi"] ?? "",
-                                                        "tanggal"          => $keg["tanggal"] ?? "",
+                                                        "tanggal"          => $keg["tanggal"] ?? (!empty($proker["tanggal_selesai"]) && $minTglBaru > $proker["tanggal_selesai"] ? $proker["tanggal_selesai"] : $minTglBaru),
                                                         "jam_mulai"        => !empty($keg["jam_mulai"]) ? substr($keg["jam_mulai"], 0, 5) : "",
                                                         "jam_selesai"      => !empty($keg["jam_selesai"]) ? substr($keg["jam_selesai"], 0, 5) : "",
                                                         "pelaksanaan"      => $keg["pelaksanaan"] ?? $keg["mode_kegiatan"] ?? "Offline",
@@ -344,9 +344,10 @@ include __DIR__ . '/../../includes/header.php';
                                 <td class="jd-cell-poin" data-label="Bobot Poin">+<?php echo (int) $job['bobot_poin']; ?> poin</td>
                                 <td data-label="Status"><?php echo renderBadge($job['status_kanban']); ?></td>
                                 <?php if (!$isProkerReadOnly && ($isAdmin || $koorJob)): ?>
+                                <?php $jobTerkunci = isJobdeskTerkunci($job, $proker); ?>
                                 <td class="jd-cell-actions">
-                                    <?php if ($closed): ?>
-                                        <span style="color: var(--oes-neutral-400); font-size: 12px;">-</span>
+                                    <?php if ($closed || $jobTerkunci): ?>
+                                        <span class="oes-badge badge-neutral" title="<?php echo e(alasanJobdeskTerkunci($job, $proker)); ?>">Terkunci</span>
                                     <?php elseif ($isAdmin): ?>
                                         <div class="table-actions" style="justify-content: flex-end;">
                                             <button type="button" class="btn btn-outline btn-sm" onclick='bukaModalJobdesk(<?php echo $jsonJob; ?>)'>Edit</button>
@@ -570,11 +571,11 @@ include __DIR__ . '/../../includes/header.php';
                         <div class="form-group" style="margin-bottom: 10px;">
                             <label class="form-label">Tanggal Pelaksanaan</label>
                             <input type="date" name="tanggal" id="keg-tanggal" class="form-control w-full"
-                                   min="<?php echo htmlspecialchars($proker['tanggal_mulai'] ?? ''); ?>"
+                                   min="<?php echo htmlspecialchars($minTglBaru); ?>"
                                    max="<?php echo htmlspecialchars($proker['tanggal_selesai'] ?? ''); ?>">
                             <?php if (!empty($proker['tanggal_mulai']) && !empty($proker['tanggal_selesai'])): ?>
                                 <div style="font-size: 11px; color: var(--oes-neutral-500); margin-top: 4px;">
-                                    Batas tanggal kegiatan: <strong><?php echo formatTanggal($proker['tanggal_mulai']); ?></strong> s/d <strong><?php echo formatTanggal($proker['tanggal_selesai']); ?></strong> (sesuai periode proker)
+                                    Batas tanggal: <strong><?php echo formatTanggal($minTglBaru); ?></strong> s/d <strong><?php echo formatTanggal($proker['tanggal_selesai']); ?></strong> (minimal hari ini)
                                 </div>
                             <?php endif; ?>
                         </div>
@@ -854,11 +855,11 @@ include __DIR__ . '/../../includes/header.php';
                         <div class="form-group" style="margin-bottom: 0;">
                             <label class="form-label">Tenggat Waktu</label>
                             <input type="date" name="deadline" id="jobdesk-deadline" class="form-control"
-                                   min="<?php echo htmlspecialchars($proker['tanggal_mulai'] ?? ''); ?>"
+                                   min="<?php echo htmlspecialchars($minTglBaru); ?>"
                                    max="<?php echo htmlspecialchars($proker['tanggal_selesai'] ?? ''); ?>">
                             <?php if (!empty($proker['tanggal_mulai']) && !empty($proker['tanggal_selesai'])): ?>
                                 <div style="font-size: 11px; color: var(--oes-neutral-500); margin-top: 4px;">
-                                    Rentang proker: <strong><?php echo formatTanggal($proker['tanggal_mulai']); ?></strong> s/d <strong><?php echo formatTanggal($proker['tanggal_selesai']); ?></strong>
+                                    Batas tenggat: <strong><?php echo formatTanggal($minTglBaru); ?></strong> s/d <strong><?php echo formatTanggal($proker['tanggal_selesai']); ?></strong>
                                 </div>
                             <?php endif; ?>
                             <div id="err-jobdesk-deadline" class="text-xs text-oes-danger-text" style="display:none; margin-top: 4px;"></div>
@@ -981,7 +982,7 @@ function cekSubmitAturJabatan(form) {
     return cekInfoAturJabatan();
 }
 
-function validasiBatasTanggal(inputTgl, label) {
+function validasiBatasTanggal(inputTgl, label, shouldFocus = true) {
     if (!inputTgl) return true;
     inputTgl.style.borderColor = '';
     const parent = inputTgl.closest('.form-group');
@@ -1003,7 +1004,7 @@ function validasiBatasTanggal(inputTgl, label) {
         const max = inputTgl.max;
         let msg = '';
         if (min && val < min) {
-            msg = label + ' tidak boleh sebelum tanggal mulai proker (' + min + ').';
+            msg = label + ' tidak boleh lebih awal dari batas minimal (' + min + ').';
         } else if (max && val > max) {
             msg = label + ' tidak boleh melewati tanggal selesai proker (' + max + ').';
         }
@@ -1013,21 +1014,52 @@ function validasiBatasTanggal(inputTgl, label) {
                 errEl.textContent = msg;
                 errEl.style.display = 'block';
             }
-            inputTgl.focus();
+            if (shouldFocus) inputTgl.focus();
             return false;
         }
     }
     return true;
 }
 
-function tambahSatuMenit(hhmm) {
+function getTanggalHariIni() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+}
+
+function getJamSekarang() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function tambahMenit(hhmm, menit) {
     if (!hhmm || !/^\d{2}:\d{2}/.test(hhmm)) return '';
     const parts = hhmm.split(':');
-    const total = parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10) + 1;
+    const total = parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10) + menit;
     if (total >= 1440) return '23:59';
     const h = String(Math.floor(total / 60)).padStart(2, '0');
     const m = String(total % 60).padStart(2, '0');
     return h + ':' + m;
+}
+
+function tambahSatuMenit(hhmm) {
+    return tambahMenit(hhmm, 1);
+}
+
+function syncMinJamMulai(form) {
+    if (!form) return;
+    const inTgl   = form.querySelector('input[name="tanggal"]');
+    const inMulai = form.querySelector('input[name="jam_mulai"]');
+    if (!inMulai) return;
+    const tglVal = inTgl ? inTgl.value.trim() : '';
+    if (tglVal === '' || tglVal === getTanggalHariIni()) {
+        inMulai.min = getJamSekarang();
+    } else {
+        inMulai.removeAttribute('min');
+    }
+    validasiRentangJam(form, false);
 }
 
 function setFieldInlineError(inputEl, cls, msg) {
@@ -1048,7 +1080,8 @@ function setFieldInlineError(inputEl, cls, msg) {
     }
 }
 
-function validasiRentangJam(form) {
+function validasiRentangJam(form, shouldFocus = true) {
+    const inTgl     = form.querySelector('input[name="tanggal"]');
     const inMulai   = form.querySelector('input[name="jam_mulai"]');
     const inSelesai = form.querySelector('input[name="jam_selesai"]');
     if (!inMulai || !inSelesai) return true;
@@ -1056,46 +1089,85 @@ function validasiRentangJam(form) {
     setFieldInlineError(inMulai, 'err-jam-inline', '');
     setFieldInlineError(inSelesai, 'err-jam-inline', '');
 
+    const tglVal = inTgl ? inTgl.value.trim() : '';
     const m = inMulai.value.trim();
     const s = inSelesai.value.trim();
+    let valid = true;
+    let firstInvalid = null;
 
     if (m === '' && s !== '') {
         setFieldInlineError(inMulai, 'err-jam-inline', 'Isi jam mulai terlebih dahulu.');
-        inMulai.focus();
-        return false;
+        valid = false;
+        firstInvalid = firstInvalid || inMulai;
+    } else if (m !== '' && (tglVal === '' || tglVal === getTanggalHariIni())) {
+        const jamSkrg = getJamSekarang();
+        if (m < jamSkrg) {
+            const msgMulai = tglVal === ''
+                ? 'Untuk hari ini, jam mulai minimal jam sekarang (' + jamSkrg + '). Pilih tanggal mendatang jika untuk hari lain.'
+                : 'Untuk hari ini, jam mulai minimal jam sekarang (' + jamSkrg + ').';
+            setFieldInlineError(inMulai, 'err-jam-inline', msgMulai);
+            valid = false;
+            firstInvalid = firstInvalid || inMulai;
+        }
     }
-    if (m !== '' && s === '') {
+
+    if (m !== '' && s === '' && shouldFocus) {
         setFieldInlineError(inSelesai, 'err-jam-inline', 'Isi jam selesai kegiatan.');
-        inSelesai.focus();
-        return false;
-    }
-    if (m !== '' && s !== '' && s <= m) {
+        valid = false;
+        firstInvalid = firstInvalid || inSelesai;
+    } else if (m !== '' && s !== '' && s <= m) {
         setFieldInlineError(inSelesai, 'err-jam-inline', 'Jam selesai harus setelah jam mulai (' + m + ').');
-        inSelesai.focus();
-        return false;
+        valid = false;
+        firstInvalid = firstInvalid || inSelesai;
     }
-    return true;
+
+    if (!valid && shouldFocus && firstInvalid) {
+        firstInvalid.focus();
+    }
+    return valid;
 }
 
 document.querySelectorAll('form input[name="jam_mulai"]').forEach(function (inMulai) {
     const form = inMulai.closest('form');
+    const inTgl = form ? form.querySelector('input[name="tanggal"]') : null;
     const inSelesai = form ? form.querySelector('input[name="jam_selesai"]') : null;
     if (!inSelesai) return;
     const syncMin = function () {
         inSelesai.min = tambahSatuMenit(inMulai.value);
-        setFieldInlineError(inMulai, 'err-jam-inline', '');
-        setFieldInlineError(inSelesai, 'err-jam-inline', '');
+        validasiRentangJam(form, false);
     };
+    if (inTgl) {
+        inTgl.addEventListener('change', function () {
+            validasiBatasTanggal(inTgl, 'Tanggal kegiatan', false);
+            syncMinJamMulai(form);
+        });
+        inTgl.addEventListener('input', function () {
+            validasiBatasTanggal(inTgl, 'Tanggal kegiatan', false);
+            syncMinJamMulai(form);
+        });
+    }
     inMulai.addEventListener('change', syncMin);
     inMulai.addEventListener('input', syncMin);
+    inSelesai.addEventListener('change', function () {
+        validasiRentangJam(form, false);
+    });
     inSelesai.addEventListener('input', function () {
-        setFieldInlineError(inSelesai, 'err-jam-inline', '');
+        validasiRentangJam(form, false);
     });
     if (inMulai.value) syncMin();
+    syncMinJamMulai(form);
 });
 
 function validasiFormKegiatan(form) {
-    if (!validasiBatasTanggal(form.querySelector('input[name="tanggal"]'), 'Tanggal kegiatan')) {
+    const inTgl     = form.querySelector('input[name="tanggal"]');
+    const inMulai   = form.querySelector('input[name="jam_mulai"]');
+    const inSelesai = form.querySelector('input[name="jam_selesai"]');
+    if (inTgl && ((inMulai && inMulai.value.trim() !== '') || (inSelesai && inSelesai.value.trim() !== '')) && inTgl.value.trim() === '') {
+        setFieldInlineError(inTgl, 'err-tanggal-inline', 'Pilih tanggal pelaksanaan jika mengisi jam kegiatan.');
+        inTgl.focus();
+        return false;
+    }
+    if (!validasiBatasTanggal(inTgl, 'Tanggal kegiatan')) {
         return false;
     }
     if (!validasiRentangJam(form)) {
@@ -1176,6 +1248,7 @@ function konfirmasiHapusKegiatan(idKegiatan, namaKegiatan) {
 
 function bukaModalKegiatan(data) {
     const isEdit    = !!data;
+    const modalForm = document.querySelector('#modal-tambah-kegiatan form');
     const inTanggal = document.getElementById('keg-tanggal');
     const inMulai   = document.getElementById('keg-jam-mulai');
     const inSelesai = document.getElementById('keg-jam-selesai');
@@ -1202,10 +1275,20 @@ function bukaModalKegiatan(data) {
             : (divLabel.dataset.defaultLabel || 'Divisi Anda');
     }
 
-    inTanggal.value = isEdit ? (data.tanggal || '') : '';
-    inMulai.value   = isEdit ? (data.jam_mulai || '') : '';
-    inSelesai.value = isEdit ? (data.jam_selesai || '') : '';
+    const tglVal = isEdit ? (data.tanggal || '') : '';
+    let jm = isEdit ? (data.jam_mulai || '') : '';
+    let js = isEdit ? (data.jam_selesai || '') : '';
+    if (isEdit && tglVal === getTanggalHariIni() && jm && jm < getJamSekarang()) {
+        jm = getJamSekarang();
+        js = tambahMenit(jm, 90);
+    }
+    inTanggal.value = tglVal;
+    inMulai.value   = jm;
+    inSelesai.value = js;
     inSelesai.min   = inMulai.value ? tambahSatuMenit(inMulai.value) : '';
+    if (typeof syncMinJamMulai === 'function' && modalForm) {
+        syncMinJamMulai(modalForm);
+    }
 
     document.getElementById('keg-pelaksanaan').value = isEdit ? (data.pelaksanaan || data.mode_kegiatan || 'Offline') : 'Offline';
     document.getElementById('keg-tempat').value      = isEdit ? (data.tempat_atau_link || '') : '';
@@ -1216,6 +1299,10 @@ function bukaModalKegiatan(data) {
     }
 
     bukaPopup('modal-tambah-kegiatan');
+}
+
+function bukaModalTambahKegiatan() {
+    bukaModalKegiatan(null);
 }
 
 function bukaModalAturPelaksanaan(data) {

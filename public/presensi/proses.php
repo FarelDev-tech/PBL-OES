@@ -25,8 +25,8 @@ if (in_array($action, ['update_jadwal_kegiatan', 'tambah_kegiatan', 'hapus_kegia
     $pidCheck = (int) ($_POST['proker_id'] ?? 0);
     if ($pidCheck > 0) {
         $cekPrk = $prokerModel->getById($pidCheck);
-        if ($cekPrk && in_array($cekPrk['status_proker'] ?? '', ['Selesai', 'Nonaktif'], true)) {
-            setFlash('error', 'Program kerja sudah berstatus ' . $cekPrk['status_proker'] . '. Sesi kegiatan hanya dapat dilihat.');
+        if (isProkerTerkunci($cekPrk)) {
+            setFlash('error', alasanProkerTerkunci($cekPrk));
             header('Location: kelola.php?proker_id=' . $pidCheck);
             exit;
         }
@@ -54,16 +54,9 @@ try {
 
         $cekWaktu = $presensiModel->cekWaktuPresensi($detailKegiatan);
         if (!$cekWaktu['bisa']) {
-            // Izinkan kirim ulang jika sebelumnya Ditolak dan waktu selesai sudah lewat (selama sesi masih Dibuka)
-            $stmtStatus = $pdo->prepare("SELECT status_validasi FROM presensi WHERE id_kegiatan = :k AND id_user = :u LIMIT 1");
-            $stmtStatus->execute(['k' => $idKegiatan, 'u' => $currentUserId]);
-            $prevStatus = (string) ($stmtStatus->fetchColumn() ?: '');
-            $bolehUlang = ($prevStatus === 'Ditolak' && ($cekWaktu['status'] ?? '') === 'berakhir' && ($detailKegiatan['status_sesi'] ?? '') === 'Dibuka');
-            if (!$bolehUlang) {
-                setFlash('error', $cekWaktu['alasan'] . '. Presensi hanya dibuka sesuai jadwal kegiatan yang ditentukan.');
-                header('Location: index.php?proker_id=' . $prokerId);
-                exit;
-            }
+            setFlash('error', $cekWaktu['alasan'] . '. Presensi hanya dibuka sesuai jadwal kegiatan yang ditentukan.');
+            header('Location: index.php?proker_id=' . $prokerId);
+            exit;
         }
 
         if (!preg_match('/^data:image\/(jpeg|jpg|png);base64,/', $fotoBase64, $matches)) {
@@ -115,14 +108,22 @@ try {
             exit;
         }
 
-        $proker    = $prokerModel->getById($prokerId);
-        $namaKeg   = trim($_POST['nama_kegiatan'] ?? ($detailKeg['nama_kegiatan'] ?? ''));
-        $jenisKeg  = $_POST['jenis_kegiatan'] ?? ($detailKeg['jenis_kegiatan'] ?? 'Rapat');
-        $bobotPoin = isset($_POST['bobot_poin']) ? max(1, (int) $_POST['bobot_poin']) : (int) ($detailKeg['bobot_poin'] ?? 10);
-        $idDivisi  = $isAdmin
+        if ($detailKeg && isKegiatanBerakhir($detailKeg)) {
+            setFlash('error', 'Jadwal kegiatan "' . $detailKeg['nama_kegiatan'] . '" sudah berakhir dan otomatis terkunci sehingga tidak dapat diubah lagi.');
+            header('Location: kelola.php?proker_id=' . $prokerId);
+            exit;
+        }
+
+        $proker     = $prokerModel->getById($prokerId);
+        $namaKeg    = trim($_POST['nama_kegiatan'] ?? ($detailKeg['nama_kegiatan'] ?? ''));
+        $jenisKeg   = $_POST['jenis_kegiatan'] ?? ($detailKeg['jenis_kegiatan'] ?? 'Rapat');
+        $bobotPoin  = isset($_POST['bobot_poin']) ? max(1, (int) $_POST['bobot_poin']) : (int) ($detailKeg['bobot_poin'] ?? 10);
+        $idDivisi   = $isAdmin
             ? (array_key_exists('id_divisi', $_POST) ? (!empty($_POST['id_divisi']) ? (int) $_POST['id_divisi'] : null) : (!empty($detailKeg['id_divisi']) ? (int) $detailKeg['id_divisi'] : null))
             : (!empty($detailKeg['id_divisi']) ? (int) $detailKeg['id_divisi'] : null);
-        $tanggal   = !empty($_POST['tanggal']) ? $_POST['tanggal'] : null;
+        $tanggal    = !empty($_POST['tanggal']) ? $_POST['tanggal'] : null;
+        $jamMulai   = !empty($_POST['jam_mulai']) ? $_POST['jam_mulai'] : null;
+        $jamSelesai = !empty($_POST['jam_selesai']) ? $_POST['jam_selesai'] : null;
 
         if ($namaKeg === '') {
             setFlash('error', 'Nama kegiatan wajib diisi.');
@@ -130,11 +131,17 @@ try {
             exit;
         }
 
-        if ($proker && !empty($tanggal) && (
-            (!empty($proker['tanggal_mulai']) && $tanggal < $proker['tanggal_mulai']) ||
-            (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])
-        )) {
-            setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
+        if ($proker && !empty($tanggal)) {
+            $errTgl = validasiTanggalDalamProker($tanggal, $proker, true, 'Tanggal kegiatan');
+            if ($errTgl !== null) {
+                setFlash('error', $errTgl);
+                header('Location: kelola.php?proker_id=' . $prokerId);
+                exit;
+            }
+        }
+        $errJam = validasiJadwalWaktuKegiatan($tanggal, $jamMulai, $jamSelesai);
+        if ($errJam !== null) {
+            setFlash('error', $errJam);
             header('Location: kelola.php?proker_id=' . $prokerId);
             exit;
         }
@@ -146,8 +153,8 @@ try {
             'bobot_poin'       => $bobotPoin,
             'id_divisi'        => $idDivisi,
             'tanggal'          => $tanggal,
-            'jam_mulai'        => !empty($_POST['jam_mulai']) ? $_POST['jam_mulai'] : null,
-            'jam_selesai'      => !empty($_POST['jam_selesai']) ? $_POST['jam_selesai'] : null,
+            'jam_mulai'        => $jamMulai,
+            'jam_selesai'      => $jamSelesai,
             'pelaksanaan'      => $pelaksanaan,
             'tempat_atau_link' => trim($_POST['tempat_atau_link'] ?? ''),
         ]);
@@ -186,12 +193,20 @@ try {
             exit;
         }
 
-        $tanggal = !empty($_POST['tanggal']) ? $_POST['tanggal'] : null;
-        if (!empty($tanggal) && (
-            (!empty($proker['tanggal_mulai']) && $tanggal < $proker['tanggal_mulai']) ||
-            (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])
-        )) {
-            setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
+        $tanggal    = !empty($_POST['tanggal']) ? $_POST['tanggal'] : null;
+        $jamMulai   = !empty($_POST['jam_mulai']) ? $_POST['jam_mulai'] : null;
+        $jamSelesai = !empty($_POST['jam_selesai']) ? $_POST['jam_selesai'] : null;
+        if (!empty($tanggal)) {
+            $errTgl = validasiTanggalDalamProker($tanggal, $proker, true, 'Tanggal kegiatan');
+            if ($errTgl !== null) {
+                setFlash('error', $errTgl);
+                header('Location: kelola.php?proker_id=' . $prokerId);
+                exit;
+            }
+        }
+        $errJam = validasiJadwalWaktuKegiatan($tanggal, $jamMulai, $jamSelesai);
+        if ($errJam !== null) {
+            setFlash('error', $errJam);
             header('Location: kelola.php?proker_id=' . $prokerId);
             exit;
         }
@@ -204,8 +219,8 @@ try {
             'jenis_kegiatan'   => $jenisKeg,
             'bobot_poin'       => $bobotPoin,
             'tanggal'          => $tanggal,
-            'jam_mulai'        => !empty($_POST['jam_mulai']) ? $_POST['jam_mulai'] : null,
-            'jam_selesai'      => !empty($_POST['jam_selesai']) ? $_POST['jam_selesai'] : null,
+            'jam_mulai'        => $jamMulai,
+            'jam_selesai'      => $jamSelesai,
             'pelaksanaan'      => $pelaksanaan,
             'tempat_atau_link' => !empty($_POST['tempat_atau_link']) ? trim($_POST['tempat_atau_link']) : null,
         ]);
@@ -220,6 +235,13 @@ try {
 
         if (!$isAdmin) {
             setFlash('error', 'Akses ditolak. Hanya Administrator yang dapat menghapus sesi kegiatan.');
+            header('Location: kelola.php?proker_id=' . $prokerId);
+            exit;
+        }
+
+        $existingKeg = $prokerModel->getDetailKegiatan($idKegiatan);
+        if ($existingKeg && isKegiatanBerakhir($existingKeg)) {
+            setFlash('error', 'Sesi kegiatan "' . $existingKeg['nama_kegiatan'] . '" sudah berakhir dan terkunci sehingga tidak dapat dihapus.');
             header('Location: kelola.php?proker_id=' . $prokerId);
             exit;
         }

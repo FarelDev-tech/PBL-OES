@@ -59,8 +59,9 @@ if (!$jobdesk) {
     kembaliKanban('error', 'Jobdesk tidak ditemukan.', $backUrl);
 }
 
-if ($jobdesk['status_kanban'] === 'Closed') {
-    kembaliKanban('error', 'Jobdesk yang sudah Closed tidak dapat diubah.', $backUrl);
+$proker = $prokerModel->getById((int) $jobdesk['id_proker']);
+if (isJobdeskTerkunci($jobdesk, $proker)) {
+    kembaliKanban('error', alasanJobdeskTerkunci($jobdesk, $proker), $backUrl);
 }
 
 // Validasi akses:

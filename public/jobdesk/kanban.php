@@ -128,6 +128,12 @@ include __DIR__ . '/../../includes/header.php';
     <?php endif; ?>
 </div>
 
+<?php if ($activeProker && isProkerTerkunci($activeProker)): ?>
+    <div class="alert-box-neutral mb-5" style="font-size: 12px; background-color: var(--oes-warning-bg); color: var(--oes-warning-text); border: 1px solid var(--oes-warning-border);">
+        <?php echo e(alasanProkerTerkunci($activeProker)); ?>
+    </div>
+<?php endif; ?>
+
 <?php if (empty($semuaJobdesk)): ?>
     <div class="bg-white border border-oes-neutral-200 rounded-2xl shadow-xs px-5 py-16 text-center kanban-empty-box">
         <div style="font-size: 36px; margin-bottom: 10px;">📋</div>
@@ -170,6 +176,8 @@ include __DIR__ . '/../../includes/header.php';
                         $jid         = (int) $jd['id_jobdesk'];
                         $logs        = $progressMap[$jid] ?? [];
                         $terlambat      = !empty($jd['deadline']) && $jd['deadline'] < date('Y-m-d') && !in_array($jd['status_kanban'], ['Done', 'Closed'], true);
+                        $isLocked       = isJobdeskTerkunci($jd, $activeProker);
+                        $lockReason     = alasanJobdeskTerkunci($jd, $activeProker);
                         $ditolak        = ($jd['status_validasi'] ?? '') === 'Ditolak';
                         $labelValidasi  = $ditolak ? 'Revisi' : ($jd['status_validasi'] ?? '');
                         $cardClass      = $terlambat ? 'task-overdue' : '';
@@ -210,6 +218,8 @@ include __DIR__ . '/../../includes/header.php';
                         'penerima'         => $penerima,
                         'nama_proker'      => $jd['nama_proker'] ?? '',
                         'nama_divisi'      => $jd['nama_divisi'] ?? '',
+                        'is_locked'        => $isLocked,
+                        'lock_reason'      => $lockReason,
                         'riwayat_progress' => $logsJson,
                     ];
                     $kanbanMap[$jid] = $cardPayload;
@@ -258,7 +268,7 @@ include __DIR__ . '/../../includes/header.php';
 
                         <div class="task-card-footer">
                             <span class="task-poin">+<?php echo (int) $jd['bobot_poin']; ?> poin</span>
-                            <?php if ($jd['status_kanban'] === 'To Do'): ?>
+                            <?php if ($jd['status_kanban'] === 'To Do' && !$isLocked): ?>
                                 <form method="post" action="proses_kanban.php" onclick="event.stopPropagation();">
                                     <?php echo csrfField(); ?>
                                     <input type="hidden" name="action" value="mulai_kerjakan">
@@ -268,6 +278,8 @@ include __DIR__ . '/../../includes/header.php';
                                         ▶ Mulai
                                     </button>
                                 </form>
+                            <?php elseif ($isLocked && !in_array($jd['status_kanban'], ['Done', 'Closed'], true)): ?>
+                                <span class="oes-badge badge-neutral">Terkunci</span>
                             <?php elseif (!empty($labelValidasi)): ?>
                                 <?php echo renderBadge($labelValidasi); ?>
                             <?php endif; ?>
@@ -312,6 +324,9 @@ include __DIR__ . '/../../includes/header.php';
             </div>
             <div id="kd-catatan-wrap" style="display:none;" class="text-xs text-oes-warning-text bg-oes-warning-bg rounded-lg px-3 py-2 leading-relaxed">
                 <strong>Catatan revisi:</strong> <span id="kd-catatan"></span>
+            </div>
+            <div id="kd-locked-wrap" style="display:none; background-color: var(--oes-warning-bg); color: var(--oes-warning-text); border: 1px solid var(--oes-warning-border);" class="text-xs rounded-lg px-3 py-2.5 leading-relaxed">
+                <strong>Terkunci:</strong> <span id="kd-locked-reason"></span>
             </div>
         </div>
 
@@ -646,9 +661,18 @@ function bukaDetailJobdesk(data, formError = null) {
     document.getElementById('kd-links-container').innerHTML =
         '<input type="url" name="links[]" class="form-control w-full" placeholder="https://drive.google.com/... atau link Canva/Figma">';
 
-    document.getElementById('kd-todo-wrap').style.display     = (data.status_kanban === 'To Do') ? '' : 'none';
-    document.getElementById('kd-progress-wrap').style.display = (data.status_kanban === 'In Progress') ? '' : 'none';
-    document.getElementById('kd-review-wrap').style.display   = (data.status_kanban === 'Review') ? '' : 'none';
+    const lockedWrap = document.getElementById('kd-locked-wrap');
+    const isLocked = Boolean(data.is_locked);
+    if (isLocked) {
+        document.getElementById('kd-locked-reason').textContent = data.lock_reason || 'Tenggat waktu jobdesk atau program kerja telah berakhir.';
+        lockedWrap.style.display = '';
+    } else {
+        lockedWrap.style.display = 'none';
+    }
+
+    document.getElementById('kd-todo-wrap').style.display     = (!isLocked && data.status_kanban === 'To Do') ? '' : 'none';
+    document.getElementById('kd-progress-wrap').style.display = (!isLocked && data.status_kanban === 'In Progress') ? '' : 'none';
+    document.getElementById('kd-review-wrap').style.display   = (!isLocked && data.status_kanban === 'Review') ? '' : 'none';
 
     document.getElementById('kd-riwayat-list').innerHTML = renderRiwayatHtml(data.riwayat_progress);
 
