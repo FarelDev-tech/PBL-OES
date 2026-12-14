@@ -3285,15 +3285,36 @@ button, input, select, textarea {
     /* Pill divisi bisa digeser, tombol "Tugas Saya" selebar layar */
     .jd-filter-row {
         flex-direction: column;
+        flex-wrap: nowrap;
         align-items: stretch;
         padding: 10px 16px;
+        min-width: 0;
+        max-width: 100%;
     }
 
     .jd-pills {
+        display: flex;
         flex-wrap: nowrap;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         overflow-x: auto;
+        overflow-y: hidden;
         -webkit-overflow-scrolling: touch;
-        padding-bottom: 4px;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--oes-neutral-300) transparent;
+        padding-bottom: 6px;
+    }
+
+    .jd-pills::-webkit-scrollbar {
+        height: 4px;
+    }
+
+    .jd-pills::-webkit-scrollbar-thumb {
+        background-color: var(--oes-neutral-300);
+        border-radius: var(--radius-full);
     }
 
     .jd-pills > .btn {
