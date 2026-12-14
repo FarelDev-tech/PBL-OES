@@ -101,12 +101,36 @@ try {
         header('Location: index.php?proker_id=' . $prokerId);
         exit;
     } elseif ($action === 'update_jadwal_kegiatan') {
-        $idKegiatan = (int) ($_POST['id_kegiatan'] ?? 0);
-        $prokerId   = (int) ($_POST['proker_id'] ?? 0);
-        $proker     = $prokerModel->getById($prokerId);
-        $tanggal    = $_POST['tanggal'] ?? date('Y-m-d');
+        $idKegiatan   = (int) ($_POST['id_kegiatan'] ?? 0);
+        $prokerId     = (int) ($_POST['proker_id'] ?? 0);
+        $panitiaUser  = $prokerModel->getPanitiaUser($currentUserId, $prokerId);
+        $isKoorProker = ($panitiaUser && $panitiaUser['jabatan'] === 'Koordinator');
+        $isAdmin      = isAdminRole($_SESSION['role'] ?? 'anggota');
+        $detailKeg    = $prokerModel->getDetailKegiatan($idKegiatan);
 
-        if ($proker && (
+        $canKelola = $isAdmin || ($isKoorProker && $detailKeg && (empty($detailKeg['id_divisi']) || (int) ($detailKeg['id_divisi'] ?? 0) === (int) ($panitiaUser['id_divisi'] ?? 0)));
+        if (!$canKelola) {
+            setFlash('error', 'Akses ditolak. Anda tidak berhak mengubah kegiatan ini.');
+            header('Location: kelola.php?proker_id=' . $prokerId);
+            exit;
+        }
+
+        $proker    = $prokerModel->getById($prokerId);
+        $namaKeg   = trim($_POST['nama_kegiatan'] ?? ($detailKeg['nama_kegiatan'] ?? ''));
+        $jenisKeg  = $_POST['jenis_kegiatan'] ?? ($detailKeg['jenis_kegiatan'] ?? 'Rapat');
+        $bobotPoin = isset($_POST['bobot_poin']) ? max(1, (int) $_POST['bobot_poin']) : (int) ($detailKeg['bobot_poin'] ?? 10);
+        $idDivisi  = $isAdmin
+            ? (array_key_exists('id_divisi', $_POST) ? (!empty($_POST['id_divisi']) ? (int) $_POST['id_divisi'] : null) : (!empty($detailKeg['id_divisi']) ? (int) $detailKeg['id_divisi'] : null))
+            : (!empty($detailKeg['id_divisi']) ? (int) $detailKeg['id_divisi'] : null);
+        $tanggal   = !empty($_POST['tanggal']) ? $_POST['tanggal'] : null;
+
+        if ($namaKeg === '') {
+            setFlash('error', 'Nama kegiatan wajib diisi.');
+            header('Location: kelola.php?proker_id=' . $prokerId);
+            exit;
+        }
+
+        if ($proker && !empty($tanggal) && (
             (!empty($proker['tanggal_mulai']) && $tanggal < $proker['tanggal_mulai']) ||
             (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])
         )) {
@@ -117,14 +141,18 @@ try {
 
         $pelaksanaan = in_array($_POST['pelaksanaan'] ?? $_POST['mode_kegiatan'] ?? '', ['Online', 'Offline'], true) ? ($_POST['pelaksanaan'] ?? $_POST['mode_kegiatan']) : 'Offline';
         $prokerModel->updateDetailKegiatan($idKegiatan, [
+            'nama_kegiatan'    => $namaKeg,
+            'jenis_kegiatan'   => $jenisKeg,
+            'bobot_poin'       => $bobotPoin,
+            'id_divisi'        => $idDivisi,
             'tanggal'          => $tanggal,
-            'jam_mulai'        => $_POST['jam_mulai'] ?? '15:30',
-            'jam_selesai'      => $_POST['jam_selesai'] ?? '17:00',
+            'jam_mulai'        => !empty($_POST['jam_mulai']) ? $_POST['jam_mulai'] : null,
+            'jam_selesai'      => !empty($_POST['jam_selesai']) ? $_POST['jam_selesai'] : null,
             'pelaksanaan'      => $pelaksanaan,
-            'tempat_atau_link' => trim($_POST['tempat_atau_link'] ?? '-'),
+            'tempat_atau_link' => trim($_POST['tempat_atau_link'] ?? ''),
         ]);
 
-        setFlash('success', 'Jadwal dan tempat kegiatan berhasil diperbarui. Sesi siap digunakan untuk presensi.');
+        setFlash('success', 'Data sesi kegiatan berhasil diperbarui.');
         header('Location: kelola.php?proker_id=' . $prokerId);
         exit;
     } elseif ($action === 'tambah_kegiatan') {

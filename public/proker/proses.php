@@ -111,26 +111,38 @@ try {
             exit;
         }
 
-        $tanggal     = $_POST['tanggal'] ?? null;
-        $jamMulai    = $_POST['jam_mulai'] ?? null;
-        $jamSelesai  = $_POST['jam_selesai'] ?? null;
+        $namaKeg     = trim($_POST['nama_kegiatan'] ?? ($detailKeg['nama_kegiatan'] ?? ''));
+        $jenisKeg    = $_POST['jenis_kegiatan'] ?? ($detailKeg['jenis_kegiatan'] ?? 'Rapat');
+        $bobotPoin   = isset($_POST['bobot_poin']) ? max(1, (int) $_POST['bobot_poin']) : (int) ($detailKeg['bobot_poin'] ?? 10);
+        $idDivisi    = $isAdmin
+            ? (!empty($_POST['id_divisi']) ? (int) $_POST['id_divisi'] : null)
+            : (!empty($detailKeg['id_divisi']) ? (int) $detailKeg['id_divisi'] : null);
+        $tanggal     = !empty($_POST['tanggal']) ? $_POST['tanggal'] : null;
+        $jamMulai    = !empty($_POST['jam_mulai']) ? $_POST['jam_mulai'] : null;
+        $jamSelesai  = !empty($_POST['jam_selesai']) ? $_POST['jam_selesai'] : null;
         $pelaksanaan = $_POST['pelaksanaan'] ?? $_POST['mode_kegiatan'] ?? 'Offline';
         $tempat      = trim($_POST['tempat_atau_link'] ?? '');
 
-        if (empty($tanggal) || empty($jamMulai) || empty($jamSelesai) || empty($tempat)) {
-            setFlash('error', 'Harap lengkapi tanggal, jam mulai, jam selesai, dan tempat/tautan kegiatan.');
+        if ($namaKeg === '') {
+            setFlash('error', 'Nama kegiatan wajib diisi.');
             header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
             exit;
         }
 
-        if ((!empty($proker['tanggal_mulai']) && $tanggal < $proker['tanggal_mulai']) ||
-            (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])) {
+        if (!empty($tanggal) && (
+            (!empty($proker['tanggal_mulai']) && $tanggal < $proker['tanggal_mulai']) ||
+            (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])
+        )) {
             setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
             header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
             exit;
         }
 
         $prokerModel->updateDetailKegiatan($idKegiatan, [
+            'nama_kegiatan'    => $namaKeg,
+            'jenis_kegiatan'   => $jenisKeg,
+            'bobot_poin'       => $bobotPoin,
+            'id_divisi'        => $idDivisi,
             'tanggal'          => $tanggal,
             'jam_mulai'        => $jamMulai,
             'jam_selesai'      => $jamSelesai,
@@ -138,7 +150,7 @@ try {
             'tempat_atau_link' => $tempat,
         ]);
 
-        setFlash('success', 'Jadwal dan pelaksanaan kegiatan berhasil disimpan.');
+        setFlash('success', 'Data kegiatan dan pelaksanaan berhasil diperbarui.');
         header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
         exit;
     } elseif ($action === 'hapus_kegiatan') {

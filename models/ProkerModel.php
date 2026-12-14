@@ -290,17 +290,19 @@ class ProkerModel
 
     public function updateDetailKegiatan(int $idKegiatan, array $data): bool
     {
+        $tanggal    = trim((string) ($data['tanggal'] ?? ''));
         $jamMulai   = trim((string) ($data['jam_mulai'] ?? ''));
         $jamSelesai = trim((string) ($data['jam_selesai'] ?? ''));
-        if ($jamMulai === '' || $jamSelesai === '') {
-            throw new InvalidArgumentException('Jam mulai dan jam selesai kegiatan wajib diisi.');
+
+        if (($jamMulai !== '' && $jamSelesai === '') || ($jamMulai === '' && $jamSelesai !== '')) {
+            throw new InvalidArgumentException('Jam mulai dan jam selesai kegiatan harus diisi lengkap keduanya.');
         }
-        if (substr($jamSelesai, 0, 5) <= substr($jamMulai, 0, 5)) {
+        if ($jamMulai !== '' && $jamSelesai !== '' && substr($jamSelesai, 0, 5) <= substr($jamMulai, 0, 5)) {
             throw new InvalidArgumentException(
                 'Jam selesai kegiatan (' . substr($jamSelesai, 0, 5) . ') harus setelah jam mulai (' . substr($jamMulai, 0, 5) . ').'
             );
         }
-        if (!empty($data['tanggal'])) {
+        if ($tanggal !== '') {
             $stmtP = $this->conn->prepare(
                 "SELECT p.tanggal_mulai, p.tanggal_selesai 
                  FROM sesi_presensi s 
@@ -310,8 +312,8 @@ class ProkerModel
             $stmtP->execute(['id' => $idKegiatan]);
             $proker = $stmtP->fetch();
             if ($proker && !empty($proker['tanggal_mulai']) && !empty($proker['tanggal_selesai'])) {
-                if ($data['tanggal'] < $proker['tanggal_mulai'] || $data['tanggal'] > $proker['tanggal_selesai']) {
-                    $tglKegiatan = function_exists('formatTanggal') ? formatTanggal($data['tanggal']) : $data['tanggal'];
+                if ($tanggal < $proker['tanggal_mulai'] || $tanggal > $proker['tanggal_selesai']) {
+                    $tglKegiatan = function_exists('formatTanggal') ? formatTanggal($tanggal) : $tanggal;
                     $tglMulai    = function_exists('formatTanggal') ? formatTanggal($proker['tanggal_mulai']) : $proker['tanggal_mulai'];
                     $tglSelesai  = function_exists('formatTanggal') ? formatTanggal($proker['tanggal_selesai']) : $proker['tanggal_selesai'];
                     throw new InvalidArgumentException(
@@ -321,24 +323,54 @@ class ProkerModel
             }
         }
 
-        $sql = "UPDATE sesi_presensi
-                SET tanggal = :tanggal,
-                    jam_mulai = :jam_mulai,
-                    jam_selesai = :jam_selesai,
-                    pelaksanaan = :pelaksanaan,
-                    tempat_atau_link = :tempat_atau_link,
-                    status_detail = 'Lengkap'
-                WHERE id_kegiatan = :id";
-        $stmt = $this->conn->prepare($sql);
-        $pelaksanaan = $data['pelaksanaan'] ?? $data['mode_kegiatan'] ?? 'Offline';
-        return $stmt->execute([
-            'tanggal'          => $data['tanggal'],
-            'jam_mulai'        => $data['jam_mulai'],
-            'jam_selesai'      => $data['jam_selesai'],
-            'pelaksanaan'      => $pelaksanaan,
-            'tempat_atau_link' => $data['tempat_atau_link'],
+        $pelaksanaan  = $data['pelaksanaan'] ?? $data['mode_kegiatan'] ?? 'Offline';
+        $tempat       = trim((string) ($data['tempat_atau_link'] ?? ''));
+        $hasJadwal    = ($tanggal !== '' && $jamMulai !== '' && $jamSelesai !== '');
+        $statusDetail = $hasJadwal ? 'Lengkap' : 'Belum Dilengkapi';
+
+        $sets   = [
+            'tanggal = :tanggal',
+            'jam_mulai = :jam_mulai',
+            'jam_selesai = :jam_selesai',
+            'pelaksanaan = :pelaksanaan',
+            'tempat_atau_link = :tempat_atau_link',
+            'status_detail = :status_detail',
+        ];
+        $params = [
+            'tanggal'          => $tanggal !== '' ? $tanggal : null,
+            'jam_mulai'        => $jamMulai !== '' ? $jamMulai : null,
+            'jam_selesai'      => $jamSelesai !== '' ? $jamSelesai : null,
+            'pelaksanaan'      => $pelaksanaan !== '' ? $pelaksanaan : null,
+            'tempat_atau_link' => $tempat !== '' ? $tempat : null,
+            'status_detail'    => $statusDetail,
             'id'               => $idKegiatan,
-        ]);
+        ];
+
+        if (array_key_exists('nama_kegiatan', $data)) {
+            $namaKeg = trim((string) $data['nama_kegiatan']);
+            if ($namaKeg === '') {
+                throw new InvalidArgumentException('Nama kegiatan wajib diisi.');
+            }
+            $sets[]                  = 'nama_kegiatan = :nama_kegiatan';
+            $params['nama_kegiatan'] = $namaKeg;
+        }
+        if (array_key_exists('jenis_kegiatan', $data)) {
+            $jenisKeg = in_array($data['jenis_kegiatan'], ['Rapat', 'Hari-H'], true) ? $data['jenis_kegiatan'] : 'Rapat';
+            $sets[]                   = 'jenis_kegiatan = :jenis_kegiatan';
+            $params['jenis_kegiatan'] = $jenisKeg;
+        }
+        if (array_key_exists('bobot_poin', $data)) {
+            $sets[]               = 'bobot_poin = :bobot_poin';
+            $params['bobot_poin'] = max(1, (int) $data['bobot_poin']);
+        }
+        if (array_key_exists('id_divisi', $data)) {
+            $sets[]              = 'id_divisi = :id_divisi';
+            $params['id_divisi'] = !empty($data['id_divisi']) ? (int) $data['id_divisi'] : null;
+        }
+
+        $sql  = "UPDATE sesi_presensi SET " . implode(', ', $sets) . " WHERE id_kegiatan = :id";
+        $stmt = $this->conn->prepare($sql);
+        return $stmt->execute($params);
     }
 
     public function getPanitia(int $idProker): array
