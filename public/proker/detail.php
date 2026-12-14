@@ -123,7 +123,7 @@ include __DIR__ . '/../../includes/header.php';
                 </div>
             </div>
             <?php if (!$isProkerReadOnly && ($isAdmin || $isKoorProker)): ?>
-            <button type="button" class="btn btn-primary btn-sm" onclick="bukaPopup('modal-tambah-kegiatan')">
+            <button type="button" class="btn btn-primary btn-sm" onclick="bukaModalKegiatan(null)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Tambah Kegiatan
             </button>
@@ -195,9 +195,13 @@ include __DIR__ . '/../../includes/header.php';
                                                     onclick='bukaModalAturPelaksanaan(<?php echo json_encode([
                                                         "id_kegiatan"      => (int) $keg["id_kegiatan"],
                                                         "nama_kegiatan"    => $keg["nama_kegiatan"],
-                                                        "tanggal"          => $keg["tanggal"] ?? date("Y-m-d"),
-                                                        "jam_mulai"        => !empty($keg["jam_mulai"]) ? substr($keg["jam_mulai"], 0, 5) : "15:30",
-                                                        "jam_selesai"      => !empty($keg["jam_selesai"]) ? substr($keg["jam_selesai"], 0, 5) : "17:00",
+                                                        "jenis_kegiatan"   => $keg["jenis_kegiatan"] ?? "Rapat",
+                                                        "bobot_poin"       => (int) ($keg["bobot_poin"] ?? 20),
+                                                        "id_divisi"        => (int) ($keg["id_divisi"] ?? 0),
+                                                        "nama_divisi"      => $keg["nama_divisi"] ?? "",
+                                                        "tanggal"          => $keg["tanggal"] ?? "",
+                                                        "jam_mulai"        => !empty($keg["jam_mulai"]) ? substr($keg["jam_mulai"], 0, 5) : "",
+                                                        "jam_selesai"      => !empty($keg["jam_selesai"]) ? substr($keg["jam_selesai"], 0, 5) : "",
                                                         "pelaksanaan"      => $keg["pelaksanaan"] ?? $keg["mode_kegiatan"] ?? "Offline",
                                                         "tempat_atau_link" => $keg["tempat_atau_link"] ?? "",
                                                     ], JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'>
@@ -481,38 +485,39 @@ include __DIR__ . '/../../includes/header.php';
     <div class="modal-backdrop" id="modal-tambah-kegiatan">
         <div class="modal-dialog" style="max-width: 480px;">
             <div class="modal-header">
-                <h3 class="modal-title">Tambah Kegiatan Proker</h3>
+                <h3 class="modal-title" id="keg-modal-judul">Tambah Kegiatan Proker</h3>
                 <button type="button" class="modal-close" onclick="tutupPopup('modal-tambah-kegiatan')">&times;</button>
             </div>
             <form method="post" action="proses.php" novalidate onsubmit="return validasiFormKegiatan(this)">
                 <?php echo csrfField(); ?>
-                <input type="hidden" name="aksi" value="tambah_kegiatan">
+                <input type="hidden" name="aksi" id="keg-aksi" value="tambah_kegiatan">
                 <input type="hidden" name="id_proker" value="<?php echo $idProker; ?>">
+                <input type="hidden" name="id_kegiatan" id="keg-id" value="">
                 <div class="modal-body">
                     <div class="form-group" style="margin-bottom: 14px;">
                         <label class="form-label">Nama Kegiatan *</label>
-                        <input type="text" name="nama_kegiatan" class="form-control" placeholder="Contoh: Rapat Pleno 1" required>
+                        <input type="text" name="nama_kegiatan" id="keg-nama" class="form-control w-full" placeholder="Contoh: Rapat Pleno 1" required>
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                    <div class="form-row-2" style="margin-bottom: 14px;">
                         <div class="form-group" style="margin-bottom: 0;">
                             <label class="form-label">Jenis Kegiatan *</label>
-                            <select name="jenis_kegiatan" class="form-select" style="width: 100%;" required>
+                            <select name="jenis_kegiatan" id="keg-jenis" class="form-select w-full" required>
                                 <option value="Rapat">Rapat</option>
                                 <option value="Hari-H">Hari-H</option>
                             </select>
                         </div>
                         <div class="form-group" style="margin-bottom: 0;">
                             <label class="form-label">Bobot Poin *</label>
-                            <input type="number" name="bobot_poin" class="form-control" value="20" min="1" max="500" required>
+                            <input type="number" name="bobot_poin" id="keg-bobot" class="form-control w-full" value="20" min="1" max="500" required>
                         </div>
                     </div>
                     <div class="form-group" style="margin-bottom: 14px;">
                         <label class="form-label">Divisi Penyelenggara</label>
                         <?php if ($isKoorProker && !$isAdmin): ?>
-                            <input type="hidden" name="id_divisi" value="<?php echo $idDivisiKoor; ?>">
-                            <input type="text" class="form-control" value="<?php echo e($namaDivisiKoor ?: 'Divisi Anda'); ?>" readonly style="background: #f1f5f9; cursor: not-allowed;">
+                            <input type="hidden" name="id_divisi" id="keg-divisi" value="<?php echo $idDivisiKoor; ?>">
+                            <input type="text" id="keg-divisi-label" class="form-control w-full" value="<?php echo e($namaDivisiKoor ?: 'Divisi Anda'); ?>" data-default-label="<?php echo e($namaDivisiKoor ?: 'Divisi Anda'); ?>" readonly style="background: #f1f5f9; cursor: not-allowed;">
                         <?php else: ?>
-                            <select name="id_divisi" class="form-select" style="width: 100%;">
+                            <select name="id_divisi" id="keg-divisi" class="form-select w-full">
                                 <option value="0">Semua Divisi (Umum)</option>
                                 <?php foreach ($daftarDivisi as $d): ?>
                                     <option value="<?php echo (int) $d['id_divisi']; ?>"><?php echo e($d['nama_divisi']); ?></option>
@@ -525,7 +530,7 @@ include __DIR__ . '/../../includes/header.php';
                         <div style="font-size: 12px; font-weight: 600; color: var(--oes-neutral-700); margin-bottom: 10px;">Jadwal &amp; Pelaksanaan (Opsional)</div>
                         <div class="form-group" style="margin-bottom: 10px;">
                             <label class="form-label">Tanggal Pelaksanaan</label>
-                            <input type="date" name="tanggal" class="form-control"
+                            <input type="date" name="tanggal" id="keg-tanggal" class="form-control w-full"
                                    min="<?php echo htmlspecialchars($proker['tanggal_mulai'] ?? ''); ?>"
                                    max="<?php echo htmlspecialchars($proker['tanggal_selesai'] ?? ''); ?>">
                             <?php if (!empty($proker['tanggal_mulai']) && !empty($proker['tanggal_selesai'])): ?>
@@ -534,99 +539,38 @@ include __DIR__ . '/../../includes/header.php';
                                 </div>
                             <?php endif; ?>
                         </div>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px;">
+                        <div class="form-row-2" style="margin-bottom: 10px;">
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label class="form-label">Jam Mulai</label>
-                                <input type="time" name="jam_mulai" class="form-control">
+                                <input type="time" name="jam_mulai" id="keg-jam-mulai" class="form-control w-full">
                             </div>
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label class="form-label">Jam Selesai</label>
-                                <input type="time" name="jam_selesai" class="form-control">
+                                <input type="time" name="jam_selesai" id="keg-jam-selesai" class="form-control w-full">
                             </div>
                         </div>
-                        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-bottom: 0;">
+                        <div class="form-row-2" style="margin-bottom: 0;">
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label class="form-label">Pelaksanaan</label>
-                                <select name="pelaksanaan" class="form-select" style="width: 100%;">
+                                <select name="pelaksanaan" id="keg-pelaksanaan" class="form-select w-full">
                                     <option value="Offline">Offline</option>
                                     <option value="Online">Online</option>
                                 </select>
                             </div>
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label class="form-label">Tempat / Ruangan / Link</label>
-                                <input type="text" name="tempat_atau_link" class="form-control" placeholder="Contoh: Gedung Sipil Lt. 7">
+                                <input type="text" name="tempat_atau_link" id="keg-tempat" class="form-control w-full" placeholder="Contoh: Gedung Sipil Lt. 7">
                             </div>
                         </div>
                     </div>
 
-                    <div class="alert-box-neutral" style="font-size: 12px; margin-bottom: 0;">
+                    <div class="alert-box-neutral" id="keg-helper-info" style="font-size: 12px; margin-bottom: 0;">
                         💡 Jadwal dan tempat dapat diisi langsung sekarang atau diatur kapan saja via tombol <strong>Atur Pelaksanaan</strong>.
                     </div>
                 </div>
-                <div class="modal-footer" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="modal-footer">
                     <button type="button" class="btn btn-outline" onclick="tutupPopup('modal-tambah-kegiatan')">Batal</button>
-                    <button type="submit" class="btn btn-primary">Simpan Kegiatan</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <div class="modal-backdrop" id="modal-atur-pelaksanaan">
-        <div class="modal-dialog" style="max-width: 480px;">
-            <div class="modal-header">
-                <h3 class="modal-title">Atur Pelaksanaan Kegiatan</h3>
-                <button type="button" class="modal-close" onclick="tutupPopup('modal-atur-pelaksanaan')">&times;</button>
-            </div>
-            <form method="post" action="proses.php" novalidate onsubmit="return validasiFormKegiatan(this)">
-                <?php echo csrfField(); ?>
-                <input type="hidden" name="aksi" value="update_jadwal_kegiatan">
-                <input type="hidden" name="id_proker" value="<?php echo $idProker; ?>">
-                <input type="hidden" name="id_kegiatan" id="atur-id-kegiatan" value="">
-                <div class="modal-body">
-                    <div style="background-color: var(--oes-neutral-50); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 14px;">
-                        <div style="font-size: 11px; color: var(--oes-neutral-500); text-transform: uppercase;">Nama Kegiatan</div>
-                        <strong id="atur-nama-kegiatan" style="font-size: 14px; color: var(--oes-neutral-900);">—</strong>
-                    </div>
-
-                    <div class="form-group" style="margin-bottom: 14px;">
-                        <label class="form-label">Tanggal Pelaksanaan *</label>
-                        <input type="date" name="tanggal" id="atur-tanggal" class="form-control" required
-                               min="<?php echo htmlspecialchars($proker['tanggal_mulai'] ?? ''); ?>"
-                               max="<?php echo htmlspecialchars($proker['tanggal_selesai'] ?? ''); ?>">
-                        <?php if (!empty($proker['tanggal_mulai']) && !empty($proker['tanggal_selesai'])): ?>
-                            <div style="font-size: 11px; color: var(--oes-neutral-500); margin-top: 4px;">
-                                Batas tanggal kegiatan: <strong><?php echo formatTanggal($proker['tanggal_mulai']); ?></strong> s/d <strong><?php echo formatTanggal($proker['tanggal_selesai']); ?></strong> (sesuai periode proker)
-                            </div>
-                        <?php endif; ?>
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label class="form-label">Jam Mulai *</label>
-                            <input type="time" name="jam_mulai" id="atur-jam-mulai" class="form-control" required>
-                        </div>
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label class="form-label">Jam Selesai *</label>
-                            <input type="time" name="jam_selesai" id="atur-jam-selesai" class="form-control" required>
-                        </div>
-                    </div>
-
-                    <div class="form-group" style="margin-bottom: 14px;">
-                        <label class="form-label">Pelaksanaan *</label>
-                        <select name="pelaksanaan" id="atur-mode" class="form-select" style="width: 100%;" required>
-                            <option value="Offline">Offline (Tatap Muka)</option>
-                            <option value="Online">Online (Zoom / GMeet)</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label class="form-label">Tempat / Ruangan / Tautan *</label>
-                        <input type="text" name="tempat_atau_link" id="atur-tempat" class="form-control" placeholder="Contoh: Gedung Sipil Lt. 7 R. 702 atau Link Zoom" required>
-                    </div>
-                </div>
-                <div class="modal-footer" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                    <button type="button" class="btn btn-outline" onclick="tutupPopup('modal-atur-pelaksanaan')">Batal</button>
-                    <button type="submit" class="btn btn-primary">Simpan Pelaksanaan</button>
+                    <button type="submit" class="btn btn-primary" id="keg-btn-submit">Simpan Kegiatan</button>
                 </div>
             </form>
         </div>
@@ -1104,20 +1048,52 @@ function konfirmasiHapusKegiatan(idKegiatan, namaKegiatan) {
     });
 }
 
-function bukaModalAturPelaksanaan(data) {
-    document.getElementById('atur-id-kegiatan').value         = data.id_kegiatan;
-    document.getElementById('atur-nama-kegiatan').textContent = data.nama_kegiatan;
-    document.getElementById('atur-tanggal').value             = data.tanggal || '';
-    const inMulai   = document.getElementById('atur-jam-mulai');
-    const inSelesai = document.getElementById('atur-jam-selesai');
-    inMulai.value   = data.jam_mulai || '15:30';
-    inSelesai.value = data.jam_selesai || '17:00';
-    inSelesai.min   = tambahSatuMenit(inMulai.value);
+function bukaModalKegiatan(data) {
+    const isEdit    = !!data;
+    const inTanggal = document.getElementById('keg-tanggal');
+    const inMulai   = document.getElementById('keg-jam-mulai');
+    const inSelesai = document.getElementById('keg-jam-selesai');
+    const divEl     = document.getElementById('keg-divisi');
+    const divLabel  = document.getElementById('keg-divisi-label');
+
+    setFieldInlineError(inTanggal, 'err-tanggal-inline', '');
     setFieldInlineError(inMulai, 'err-jam-inline', '');
     setFieldInlineError(inSelesai, 'err-jam-inline', '');
-    document.getElementById('atur-mode').value                = data.pelaksanaan || data.mode_kegiatan || 'Offline';
-    document.getElementById('atur-tempat').value              = data.tempat_atau_link || '';
-    bukaPopup('modal-atur-pelaksanaan');
+
+    document.getElementById('keg-modal-judul').textContent = isEdit ? 'Edit & Atur Pelaksanaan Kegiatan' : 'Tambah Kegiatan Proker';
+    document.getElementById('keg-btn-submit').textContent  = isEdit ? 'Simpan Perubahan' : 'Simpan Kegiatan';
+    document.getElementById('keg-aksi').value              = isEdit ? 'update_jadwal_kegiatan' : 'tambah_kegiatan';
+    document.getElementById('keg-id').value                = isEdit ? data.id_kegiatan : '';
+    document.getElementById('keg-nama').value              = isEdit ? (data.nama_kegiatan || '') : '';
+    document.getElementById('keg-jenis').value             = isEdit ? (data.jenis_kegiatan || 'Rapat') : 'Rapat';
+    document.getElementById('keg-bobot').value             = isEdit ? (data.bobot_poin || 20) : 20;
+
+    if (divEl && divEl.tagName === 'SELECT') {
+        divEl.value = isEdit ? String(data.id_divisi || 0) : '0';
+    } else if (divLabel) {
+        divLabel.value = isEdit
+            ? (data.nama_divisi || 'Semua Divisi (Umum)')
+            : (divLabel.dataset.defaultLabel || 'Divisi Anda');
+    }
+
+    inTanggal.value = isEdit ? (data.tanggal || '') : '';
+    inMulai.value   = isEdit ? (data.jam_mulai || '') : '';
+    inSelesai.value = isEdit ? (data.jam_selesai || '') : '';
+    inSelesai.min   = inMulai.value ? tambahSatuMenit(inMulai.value) : '';
+
+    document.getElementById('keg-pelaksanaan').value = isEdit ? (data.pelaksanaan || data.mode_kegiatan || 'Offline') : 'Offline';
+    document.getElementById('keg-tempat').value      = isEdit ? (data.tempat_atau_link || '') : '';
+
+    const helperEl = document.getElementById('keg-helper-info');
+    if (helperEl) {
+        helperEl.style.display = isEdit ? 'none' : '';
+    }
+
+    bukaPopup('modal-tambah-kegiatan');
+}
+
+function bukaModalAturPelaksanaan(data) {
+    bukaModalKegiatan(data);
 }
 
 function konfirmasiHapusDivisi(idDivisi, namaDivisi) {
