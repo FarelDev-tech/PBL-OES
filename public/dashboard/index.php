@@ -34,8 +34,7 @@ include __DIR__ . '/../../includes/header.php';
 <?php if ($isAdmin): ?>
 <div class="mb-8">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 class="text-xs font-bold text-oes-neutral-500 uppercase tracking-wider">Ringkasan Eksekutif Organisasi (Materialized View)</h2>
-        <span class="text-xs font-medium text-oes-neutral-400 bg-oes-neutral-100 px-2 py-0.5 rounded">mv_dashboard_summary</span>
+        <h2 class="text-xs font-bold text-oes-neutral-500 uppercase tracking-wider">Ringkasan Organisasi</h2>
     </div>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <div class="bg-white border border-oes-neutral-200 rounded-oes-lg p-4 sm:p-5 shadow-sm">

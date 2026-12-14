@@ -4281,5 +4281,94 @@ button, input, select, textarea {
     }
 }
 
+/* Loading UI Preview Foto Modal Validasi Presensi */
+.val-foto-frame {
+    position: relative;
+    width: 100%;
+    min-height: 220px;
+    max-height: 300px;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background-color: var(--oes-primary-950);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.val-foto-img {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;
+    display: block;
+    opacity: 1;
+    transition: opacity 0.22s ease;
+}
+
+.val-foto-img.is-loading {
+    opacity: 0;
+}
+
+.val-foto-loading,
+.val-foto-error {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+    text-align: center;
+    color: var(--oes-white);
+    font-size: 13px;
+}
+
+.val-foto-loading {
+    background: linear-gradient(110deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
+    background-size: 200% 100%;
+    animation: val-shimmer 1.4s ease-in-out infinite;
+}
+
+.val-foto-loading-text {
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.val-foto-error {
+    background-color: #1e293b;
+    color: #fca5a5;
+    font-weight: 500;
+}
+
+.val-foto-loading[hidden],
+.val-foto-error[hidden] {
+    display: none;
+}
+
+.val-spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid rgba(255, 255, 255, 0.22);
+    border-top-color: var(--oes-white);
+    border-radius: var(--radius-full);
+    animation: val-spin 0.75s linear infinite;
+}
+
+@keyframes val-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes val-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+
 
 

@@ -558,8 +558,15 @@ include __DIR__ . '/../../includes/header.php';
                 <button type="button" class="popup-close-btn modal-close-btn" onclick="tutupPopup('modal-validasi-presensi')">&times;</button>
             </div>
 
-            <div class="w-full rounded-xl overflow-hidden bg-slate-900 mb-3.5">
-                <img id="val-foto" src="" alt="Bukti Selfie" class="w-full max-h-[300px] object-cover block">
+            <div class="val-foto-frame mb-3.5" id="val-foto-frame">
+                <div class="val-foto-loading" id="val-foto-loading" role="status" aria-live="polite">
+                    <span class="val-spinner" aria-hidden="true"></span>
+                    <span class="val-foto-loading-text">Memuat foto bukti selfie...</span>
+                </div>
+                <div class="val-foto-error" id="val-foto-error" hidden>
+                    <span>Foto bukti selfie gagal dimuat. Periksa koneksi lalu coba buka ulang.</span>
+                </div>
+                <img id="val-foto" src="" alt="Bukti Selfie" class="val-foto-img is-loading">
             </div>
 
             <div class="text-xs text-oes-neutral-500 mb-3.5" id="val-waktu"></div>
@@ -570,6 +577,7 @@ include __DIR__ . '/../../includes/header.php';
                 <input type="hidden" name="id_presensi" id="val-id-presensi">
                 <input type="hidden" name="proker_id" value="<?php echo (int) $selectedProkerId; ?>">
                 <input type="hidden" name="kegiatan_id" value="<?php echo (int) $selectedKegiatanId; ?>">
+                <input type="hidden" name="keputusan" id="val-keputusan-hidden" value="">
 
                 <div id="val-error-alert" class="auth-error-alert" role="alert" style="display: none; margin-bottom: 14px;">
                     <span id="val-error-text">Harap isi catatan terlebih dahulu jika ingin menolak foto presensi.</span>
@@ -641,16 +649,76 @@ include __DIR__ . '/../../includes/header.php';
         }, 4000);
     }
 
+    let valFotoReqId = 0;
+
+    function setValFotoState(state) {
+        const imgEl     = document.getElementById('val-foto');
+        const loadingEl = document.getElementById('val-foto-loading');
+        const errorEl   = document.getElementById('val-foto-error');
+        if (!imgEl || !loadingEl || !errorEl) return;
+
+        if (state === 'loading') {
+            imgEl.classList.add('is-loading');
+            loadingEl.hidden = false;
+            errorEl.hidden   = true;
+        } else if (state === 'loaded') {
+            imgEl.classList.remove('is-loading');
+            loadingEl.hidden = true;
+            errorEl.hidden   = true;
+        } else {
+            imgEl.classList.add('is-loading');
+            loadingEl.hidden = true;
+            errorEl.hidden   = false;
+        }
+    }
+
     function bukaModalPeriksaPresensi(data) {
+        const form = document.getElementById('form-validasi-presensi');
+        if (typeof unlockFormSubmit === 'function' && form) {
+            unlockFormSubmit(form);
+        }
+
         document.getElementById('val-id-presensi').value = data.id_presensi;
         document.getElementById('val-nama').textContent = data.nama + ' (' + data.nim + ')';
         document.getElementById('val-kegiatan').textContent = data.kegiatan + ' • +' + data.poin + ' poin';
         document.getElementById('val-waktu').textContent = 'Waktu Presensi: ' + data.waktu;
-        document.getElementById('val-foto').src = data.foto;
         document.getElementById('val-catatan').value = data.catatan_penolakan || '';
-        document.getElementById('val-btn-sah').textContent = 'Setujui (+' + data.poin + ' Poin)';
+        document.getElementById('val-keputusan-hidden').value = '';
+
+        const btnTolak = document.getElementById('val-btn-tolak');
+        const btnSah   = document.getElementById('val-btn-sah');
+        if (btnTolak) {
+            btnTolak.disabled = false;
+            btnTolak.textContent = 'Tolak Presensi';
+        }
+        if (btnSah) {
+            btnSah.disabled = false;
+            btnSah.textContent = 'Setujui (+' + data.poin + ' Poin)';
+        }
+
+        const imgEl = document.getElementById('val-foto');
+        const reqId = ++valFotoReqId;
+        setValFotoState('loading');
+        imgEl.onload = null;
+        imgEl.onerror = null;
+        imgEl.removeAttribute('src');
+
+        imgEl.onload = function () {
+            if (reqId !== valFotoReqId) return;
+            setValFotoState('loaded');
+        };
+        imgEl.onerror = function () {
+            if (reqId !== valFotoReqId) return;
+            setValFotoState('error');
+        };
+
         resetErrorValidasiPresensi();
         bukaPopup('modal-validasi-presensi');
+
+        imgEl.src = data.foto;
+        if (imgEl.complete && imgEl.naturalWidth > 0) {
+            setValFotoState('loaded');
+        }
     }
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -658,6 +726,7 @@ include __DIR__ . '/../../includes/header.php';
         const catatanEl = document.getElementById('val-catatan');
         const btnTolak = document.getElementById('val-btn-tolak');
         const btnSah = document.getElementById('val-btn-sah');
+        const hiddenKep = document.getElementById('val-keputusan-hidden');
         let lastKeputusan = '';
 
         if (btnTolak) {
@@ -679,10 +748,25 @@ include __DIR__ . '/../../includes/header.php';
         }
         if (form) {
             form.addEventListener('submit', function (e) {
+                if (form.dataset.submitting === '1') {
+                    e.preventDefault();
+                    return;
+                }
                 const keputusan = (e.submitter && e.submitter.value) ? e.submitter.value : lastKeputusan;
                 if (keputusan === 'Ditolak' && (!catatanEl || catatanEl.value.trim() === '')) {
                     e.preventDefault();
                     tampilkanNotifValidasiPresensi('Harap isi catatan penolakan terlebih dahulu jika ingin menolak foto presensi.');
+                    return;
+                }
+                if (hiddenKep) {
+                    hiddenKep.value = keputusan || 'Disetujui';
+                }
+                form.dataset.submitting = '1';
+                if (btnTolak) btnTolak.disabled = true;
+                if (btnSah) btnSah.disabled = true;
+                const activeBtn = keputusan === 'Ditolak' ? btnTolak : btnSah;
+                if (activeBtn) {
+                    activeBtn.textContent = 'Memproses...';
                 }
             });
         }
