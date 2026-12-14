@@ -533,6 +533,7 @@ include __DIR__ . '/../../includes/header.php';
                 <input type="hidden" name="aksi" id="keg-aksi" value="tambah_kegiatan">
                 <input type="hidden" name="id_proker" value="<?php echo $idProker; ?>">
                 <input type="hidden" name="id_kegiatan" id="keg-id" value="">
+                <?php echo submitTokenField('tambah_kegiatan'); ?>
                 <div class="modal-body">
                     <div class="form-group" style="margin-bottom: 14px;">
                         <label class="form-label">Nama Kegiatan *</label>
@@ -828,6 +829,7 @@ include __DIR__ . '/../../includes/header.php';
                 <input type="hidden" name="id_proker" value="<?php echo $idProker; ?>">
                 <input type="hidden" name="id_jobdesk" id="jobdesk-id" value="">
                 <input type="hidden" name="div" value="<?php echo $divFilter; ?>">
+                <?php echo submitTokenField('tambah_jobdesk'); ?>
                 <div class="modal-body">
                     <div class="form-group" style="margin-bottom: 14px;">
                         <label class="form-label">Judul Jobdesk *</label>
@@ -1159,6 +1161,9 @@ document.querySelectorAll('form input[name="jam_mulai"]').forEach(function (inMu
 });
 
 function validasiFormKegiatan(form) {
+    if (form.dataset.submitting === '1') {
+        return false;
+    }
     const inTgl     = form.querySelector('input[name="tanggal"]');
     const inMulai   = form.querySelector('input[name="jam_mulai"]');
     const inSelesai = form.querySelector('input[name="jam_selesai"]');
@@ -1173,18 +1178,29 @@ function validasiFormKegiatan(form) {
     if (!validasiRentangJam(form)) {
         return false;
     }
-    return form.reportValidity();
+    if (!form.reportValidity()) {
+        return false;
+    }
+    return typeof lockFormSubmit === 'function' ? lockFormSubmit(form, 'Menyimpan...') : true;
 }
 
 function validasiFormJobdesk(form) {
+    if (form.dataset.submitting === '1') {
+        return false;
+    }
     if (!validasiBatasTanggal(form.querySelector('input[name="deadline"]'), 'Tenggat jobdesk')) {
         return false;
     }
-    return form.reportValidity();
+    if (!form.reportValidity()) {
+        return false;
+    }
+    return typeof lockFormSubmit === 'function' ? lockFormSubmit(form, 'Menyimpan...') : true;
 }
 
 function bukaModalJobdesk(job) {
     const edit = !!job;
+    const jobForm = document.querySelector('#modal-jobdesk form');
+    if (typeof unlockFormSubmit === 'function') unlockFormSubmit(jobForm);
     const dlInput = document.getElementById('jobdesk-deadline');
     if (dlInput) {
         dlInput.style.borderColor = '';
@@ -1249,6 +1265,7 @@ function konfirmasiHapusKegiatan(idKegiatan, namaKegiatan) {
 function bukaModalKegiatan(data) {
     const isEdit    = !!data;
     const modalForm = document.querySelector('#modal-tambah-kegiatan form');
+    if (typeof unlockFormSubmit === 'function') unlockFormSubmit(modalForm);
     const inTanggal = document.getElementById('keg-tanggal');
     const inMulai   = document.getElementById('keg-jam-mulai');
     const inSelesai = document.getElementById('keg-jam-selesai');

@@ -352,6 +352,36 @@ function initCollapsibleDescriptions() {
     window.addEventListener('resize', syncToggleVisibility);
 }
 
+function unlockFormSubmit(form) {
+    if (!form) return;
+    form.dataset.submitting = '';
+    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+        btn.disabled = false;
+        if (btn.dataset.origText) {
+            btn.textContent = btn.dataset.origText;
+            delete btn.dataset.origText;
+        }
+    });
+}
+
+function lockFormSubmit(form, loadingText) {
+    if (!form) return true;
+    if (form.dataset.submitting === '1') {
+        return false;
+    }
+    form.dataset.submitting = '1';
+    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+        if (!btn.dataset.origText) {
+            btn.dataset.origText = btn.textContent;
+        }
+        btn.disabled = true;
+        if (loadingText && btn.tagName === 'BUTTON') {
+            btn.textContent = loadingText;
+        }
+    });
+    return true;
+}
+
 function initActiveTabScroll() {
     const containers = document.querySelectorAll('.oes-tabs, .jd-pills');
     containers.forEach(function (container) {
@@ -369,6 +399,10 @@ document.addEventListener('DOMContentLoaded', function () {
     initCustomSelects();
     initCollapsibleDescriptions();
     initActiveTabScroll();
+
+    window.addEventListener('pageshow', function () {
+        document.querySelectorAll('form[data-submitting="1"]').forEach(unlockFormSubmit);
+    });
 
     const avatarBtn = document.getElementById('topbar-avatar-btn');
     const dropdown  = document.getElementById('profile-dropdown');

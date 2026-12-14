@@ -122,6 +122,9 @@ try {
         ];
 
         if ($action === 'tambah_jobdesk') {
+            if (!consumeSubmitToken('tambah_jobdesk')) {
+                kembali('success', 'Jobdesk sudah diproses sebelumnya (duplikasi pengiriman dicegah).', $back);
+            }
             $jobdeskModel->create($data);
             kembali('success', 'Jobdesk berhasil ditambahkan. Koordinator divisi dapat menugaskannya.', $back);
         }

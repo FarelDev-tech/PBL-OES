@@ -206,6 +206,7 @@ include __DIR__ . '/../../includes/header.php';
             <input type="hidden" name="action" id="sesi-action" value="tambah_kegiatan">
             <input type="hidden" name="id_kegiatan" id="sesi-id-kegiatan" value="">
             <input type="hidden" name="proker_id" value="<?php echo (int) $selectedProkerId; ?>">
+            <?php echo submitTokenField('tambah_kegiatan'); ?>
 
             <div class="form-group" style="margin-bottom: 14px;">
                 <label class="form-label">Nama Kegiatan *</label>
@@ -455,13 +456,19 @@ document.querySelectorAll('form input[name="jam_mulai"]').forEach(function (inMu
 });
 
 function validasiFormSesi(form) {
+    if (form.dataset.submitting === '1') {
+        return false;
+    }
     if (!validasiTanggalSesiField(form.querySelector('input[name="tanggal"]'), true)) {
         return false;
     }
     if (!validasiRentangJamSesi(form, true)) {
         return false;
     }
-    return form.reportValidity();
+    if (!form.reportValidity()) {
+        return false;
+    }
+    return typeof lockFormSubmit === 'function' ? lockFormSubmit(form, 'Menyimpan...') : true;
 }
 
 function konfirmasiHapusKegiatan(idKegiatan, namaKegiatan) {
@@ -481,6 +488,7 @@ function konfirmasiHapusKegiatan(idKegiatan, namaKegiatan) {
 function bukaModalSesi(data) {
     const isEdit    = !!data;
     const modalForm = document.querySelector('#modal-tambah-sesi form');
+    if (typeof unlockFormSubmit === 'function') unlockFormSubmit(modalForm);
     const inTanggal = document.getElementById('sesi-tanggal');
     const inMulai   = document.getElementById('sesi-jam-mulai');
     const inSelesai = document.getElementById('sesi-jam-selesai');

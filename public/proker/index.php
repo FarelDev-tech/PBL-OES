@@ -278,6 +278,7 @@ include __DIR__ . '/../../includes/header.php';
 
         <form method="post" action="proses.php" onsubmit="return validasiProker(this)">
             <?php echo csrfField(); ?>
+            <?php echo submitTokenField('tambah_proker'); ?>
             <input type="hidden" name="action" value="tambah_proker">
 
             <div class="form-row-2">
@@ -418,11 +419,16 @@ function syncMinTanggalMulaiTambah() {
 }
 
 function bukaModalTambahProker() {
+    const form = document.querySelector('#modal-tambah-proker form');
+    if (typeof unlockFormSubmit === 'function') unlockFormSubmit(form);
     syncMinTanggalMulaiTambah();
     bukaPopup('modal-tambah-proker');
 }
 
 function validasiProker(form) {
+    if (form.dataset.submitting === '1') {
+        return false;
+    }
     const action  = (form.querySelector('input[name="action"]')?.value || '');
     const mulai   = form.querySelector('input[name="tanggal_mulai"]');
     const selesai = form.querySelector('input[name="tanggal_selesai"]');
@@ -463,7 +469,7 @@ function validasiProker(form) {
             return false;
         }
     }
-    return true;
+    return typeof lockFormSubmit === 'function' ? lockFormSubmit(form, 'Menyimpan...') : true;
 }
 
 const tMulai = document.getElementById('tambah-mulai-proker');

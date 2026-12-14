@@ -211,6 +211,12 @@ try {
             exit;
         }
 
+        if (!consumeSubmitToken('tambah_kegiatan')) {
+            setFlash('success', 'Sesi kegiatan sudah diproses sebelumnya (duplikasi pengiriman dicegah).');
+            header('Location: kelola.php?proker_id=' . $prokerId);
+            exit;
+        }
+
         $pelaksanaan = in_array($_POST['pelaksanaan'] ?? $_POST['mode_kegiatan'] ?? '', ['Online', 'Offline'], true) ? ($_POST['pelaksanaan'] ?? $_POST['mode_kegiatan']) : 'Offline';
         $prokerModel->createKegiatan([
             'id_proker'        => $prokerId,

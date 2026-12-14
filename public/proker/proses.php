@@ -84,6 +84,12 @@ try {
             exit;
         }
 
+        if (!consumeSubmitToken('tambah_kegiatan')) {
+            setFlash('success', 'Kegiatan proker sudah diproses sebelumnya (duplikasi pengiriman dicegah).');
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
+            exit;
+        }
+
         $prokerModel->createKegiatan([
             'id_proker'        => $idProker,
             'id_divisi'        => $idDivisi,
@@ -222,6 +228,11 @@ try {
         }
         if ($selesai < $mulai) {
             setFlash('error', 'Tanggal selesai proker tidak boleh lebih awal dari tanggal mulai (' . formatTanggal($mulai) . ').');
+            header('Location: index.php');
+            exit;
+        }
+        if (!consumeSubmitToken('tambah_proker')) {
+            setFlash('success', 'Program kerja sudah diproses sebelumnya (duplikasi pengiriman dicegah).');
             header('Location: index.php');
             exit;
         }
