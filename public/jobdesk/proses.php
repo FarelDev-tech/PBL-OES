@@ -19,7 +19,7 @@ $idProker      = (int) ($_POST['id_proker'] ?? 0);
 $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
 $isAdmin       = isAdminRole($_SESSION['role'] ?? 'anggota');
 
-$back = '../proker/detail.php?id=' . $idProker . '&tab=jobdesk' . (!empty($_POST['div']) ? '&div=' . (int) $_POST['div'] : '');
+$back = '../proker/detail.php?id=' . $idProker . '&tab=jobdesk' . (!empty($_POST['div']) ? '&div=' . (int) $_POST['div'] : '') . '#proker-tabs';
 function kembali(string $type, string $pesan, string $url): void
 {
     setFlash($type, $pesan);

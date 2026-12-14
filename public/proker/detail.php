@@ -67,7 +67,7 @@ include __DIR__ . '/../../includes/header.php';
 
 <div class="oes-card" style="margin-bottom: 20px;">
     <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
-        <div>
+        <div style="min-width: 0; flex: 1;">
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
                 <h1 class="page-title" style="font-size: 22px; margin: 0;"><?php echo e($proker['nama_proker']); ?></h1>
                 <?php echo renderBadge($proker['status_proker']); ?>
@@ -77,9 +77,10 @@ include __DIR__ . '/../../includes/header.php';
                 Pelaksanaan: <?php echo formatTanggal($proker['tanggal_mulai']); ?> – <?php echo formatTanggal($proker['tanggal_selesai']); ?>
             </div>
             <?php if (!empty($proker['deskripsi'])): ?>
-                <p style="font-size: 13px; color: var(--oes-neutral-700); margin-top: 10px; margin-bottom: 0; max-width: 800px; line-height: 1.5;">
-                    <?php echo e($proker['deskripsi']); ?>
-                </p>
+                <div class="proker-desc-wrap">
+                    <p class="proker-desc-text is-clamped"><?php echo e($proker['deskripsi']); ?></p>
+                    <button type="button" class="proker-desc-toggle" aria-expanded="false" hidden>Selengkapnya</button>
+                </div>
             <?php endif; ?>
         </div>
     </div>
@@ -94,16 +95,16 @@ include __DIR__ . '/../../includes/header.php';
     <?php endif; ?>
 </div>
 
-<div class="oes-tabs" style="margin-bottom: 20px;">
-    <a href="detail.php?id=<?php echo $idProker; ?>&tab=kegiatan"
+<div class="oes-tabs" id="proker-tabs" style="margin-bottom: 20px;">
+    <a href="detail.php?id=<?php echo $idProker; ?>&tab=kegiatan#proker-tabs"
        class="oes-tab <?php echo $activeTab === 'kegiatan' ? 'active' : ''; ?>">
         Kegiatan &amp; Bobot Poin (<?php echo count($daftarKegiatan); ?>)
     </a>
-    <a href="detail.php?id=<?php echo $idProker; ?>&tab=panitia"
+    <a href="detail.php?id=<?php echo $idProker; ?>&tab=panitia#proker-tabs"
        class="oes-tab <?php echo $activeTab === 'panitia' ? 'active' : ''; ?>">
         Kepanitiaan &amp; Divisi (<?php echo count($daftarPanitia); ?>)
     </a>
-    <a href="detail.php?id=<?php echo $idProker; ?>&tab=jobdesk"
+    <a href="detail.php?id=<?php echo $idProker; ?>&tab=jobdesk#proker-tabs"
        class="oes-tab <?php echo $activeTab === 'jobdesk' ? 'active' : ''; ?>">
         Jobdesk (<?php echo $totalJobdesk; ?>)
     </a>
@@ -226,7 +227,7 @@ include __DIR__ . '/../../includes/header.php';
 <?php elseif ($activeTab === 'jobdesk'): ?>
     <?php
     $urlJob = function (int $div, string $filter) use ($idProker) {
-        return 'detail.php?id=' . $idProker . '&tab=jobdesk' . ($div > 0 ? '&div=' . $div : '') . ($filter === 'saya' ? '&filter=saya' : '');
+        return 'detail.php?id=' . $idProker . '&tab=jobdesk' . ($div > 0 ? '&div=' . $div : '') . ($filter === 'saya' ? '&filter=saya' : '') . '#proker-tabs';
     };
     ?>
     <div class="oes-card" style="padding: 0; overflow: hidden; margin-bottom: 24px;">

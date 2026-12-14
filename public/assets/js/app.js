@@ -312,9 +312,63 @@ function initCustomSelects() {
     });
 }
 
+function initCollapsibleDescriptions() {
+    const wraps = document.querySelectorAll('.proker-desc-wrap');
+    if (!wraps.length) return;
+
+    function syncToggleVisibility() {
+        wraps.forEach(function (wrap) {
+            const textEl = wrap.querySelector('.proker-desc-text');
+            const btn    = wrap.querySelector('.proker-desc-toggle');
+            if (!textEl || !btn) return;
+
+            const wasExpanded = !textEl.classList.contains('is-clamped');
+            if (wasExpanded) textEl.classList.add('is-clamped');
+            const overflows = textEl.scrollHeight > textEl.clientHeight + 2;
+            if (wasExpanded) textEl.classList.remove('is-clamped');
+
+            btn.hidden = !overflows;
+            if (!overflows) {
+                textEl.classList.add('is-clamped');
+                btn.setAttribute('aria-expanded', 'false');
+                btn.textContent = 'Selengkapnya';
+            }
+        });
+    }
+
+    wraps.forEach(function (wrap) {
+        const textEl = wrap.querySelector('.proker-desc-text');
+        const btn    = wrap.querySelector('.proker-desc-toggle');
+        if (!textEl || !btn) return;
+
+        btn.addEventListener('click', function () {
+            const expanded = !textEl.classList.toggle('is-clamped');
+            btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            btn.textContent = expanded ? 'Lebih sedikit' : 'Selengkapnya';
+        });
+    });
+
+    syncToggleVisibility();
+    window.addEventListener('resize', syncToggleVisibility);
+}
+
+function initActiveTabScroll() {
+    const containers = document.querySelectorAll('.oes-tabs, .jd-pills');
+    containers.forEach(function (container) {
+        if (container.scrollWidth <= container.clientWidth) return;
+        const activeItem = container.querySelector('.oes-tab.active, .btn-dark');
+        if (!activeItem) return;
+
+        const targetLeft = activeItem.offsetLeft - (container.clientWidth - activeItem.offsetWidth) / 2;
+        container.scrollLeft = Math.max(0, targetLeft);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     initSidebarToggle();
     initCustomSelects();
+    initCollapsibleDescriptions();
+    initActiveTabScroll();
 
     const avatarBtn = document.getElementById('topbar-avatar-btn');
     const dropdown  = document.getElementById('profile-dropdown');

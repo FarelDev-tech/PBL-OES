@@ -202,6 +202,17 @@ try {
         exit;
     } elseif ($action === 'validasi_presensi') {
         $idPresensi = (int) ($_POST['id_presensi'] ?? 0);
+        $prokerId   = (int) ($_POST['proker_id'] ?? 0);
+        $kegiatanId = (int) ($_POST['kegiatan_id'] ?? 0);
+        $queryParts = [];
+        if ($prokerId > 0) {
+            $queryParts[] = 'proker_id=' . $prokerId;
+        }
+        if ($kegiatanId > 0) {
+            $queryParts[] = 'kegiatan_id=' . $kegiatanId;
+        }
+        $redirectUrl = 'validasi.php' . (!empty($queryParts) ? '?' . implode('&', $queryParts) : '');
+
         $keputusan  = $_POST['keputusan'] ?? 'Disetujui';
         if ($keputusan === 'Sah') {
             $keputusan = 'Disetujui';
@@ -210,13 +221,13 @@ try {
 
         if (!in_array($keputusan, ['Disetujui', 'Ditolak'], true)) {
             setFlash('error', 'Keputusan validasi tidak dikenali.');
-            header('Location: validasi.php');
+            header('Location: ' . $redirectUrl);
             exit;
         }
 
         if ($keputusan === 'Ditolak' && $catatan === '') {
             setFlash('error', 'Harap tuliskan alasan/catatan penolakan agar anggota dapat memperbaiki presensinya.');
-            header('Location: validasi.php');
+            header('Location: ' . $redirectUrl);
             exit;
         }
 
@@ -231,8 +242,6 @@ try {
             setFlash('error', 'Gagal memproses validasi presensi.');
         }
 
-        $prokerId = (int) ($_POST['proker_id'] ?? 0);
-        $redirectUrl = $prokerId > 0 ? 'validasi.php?proker_id=' . $prokerId : 'validasi.php';
         header('Location: ' . $redirectUrl);
         exit;
     }

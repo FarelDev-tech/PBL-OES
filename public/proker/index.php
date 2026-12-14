@@ -205,9 +205,10 @@ include __DIR__ . '/../../includes/header.php';
                     </div>
 
                     <?php if (!empty($pk['deskripsi'])): ?>
-                        <p class="text-[13px] text-oes-neutral-700 mt-2 mb-3.5 leading-relaxed">
-                            <?php echo e($pk['deskripsi']); ?>
-                        </p>
+                        <div class="proker-desc-wrap proker-desc-card">
+                            <p class="proker-desc-text is-clamped"><?php echo e($pk['deskripsi']); ?></p>
+                            <button type="button" class="proker-desc-toggle" aria-expanded="false" hidden>Selengkapnya</button>
+                        </div>
                     <?php endif; ?>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">

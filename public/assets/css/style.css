@@ -3779,3 +3779,486 @@ button, input, select, textarea {
         font-size: 11px;
     }
 }
+
+/* =========================================================================
+   14. DESKRIPSI PROKER RINGKAS (SELENGKAPNYA / LEBIH SEDIKIT)
+   ========================================================================= */
+.proker-desc-wrap {
+    margin-top: 10px;
+    max-width: 800px;
+}
+
+.proker-desc-wrap.proker-desc-card {
+    margin-top: 8px;
+    margin-bottom: 14px;
+    max-width: none;
+}
+
+.proker-desc-text {
+    font-size: 13px;
+    color: var(--oes-neutral-700);
+    margin: 0;
+    line-height: 1.55;
+    white-space: pre-line;
+    word-break: break-word;
+}
+
+.proker-desc-text.is-clamped {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.proker-desc-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    padding: 0;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--oes-primary-700);
+    cursor: pointer;
+}
+
+.proker-desc-toggle:hover {
+    color: var(--oes-primary-950);
+    text-decoration: underline;
+}
+
+.proker-desc-toggle[hidden] {
+    display: none;
+}
+
+/* Anchor tab tidak tertutup sticky topbar saat berpindah tab */
+.oes-tabs {
+    scroll-margin-top: 76px;
+}
+
+/* =========================================================================
+   15. VALIDASI PRESENSI 3-TAHAP (CARD PROKER -> TANGGAL/SESI -> ANTREAN)
+   ========================================================================= */
+.val-proker-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.val-proker-card {
+    background-color: var(--oes-white);
+    border: 1px solid var(--oes-neutral-200);
+    border-radius: var(--radius-xl);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.val-proker-card:hover {
+    border-color: var(--oes-primary-300);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+.val-proker-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.val-proker-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--oes-neutral-900);
+    line-height: 1.35;
+}
+
+.val-proker-sub {
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--oes-neutral-500);
+}
+
+.val-proker-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+.val-proker-status-row,
+.val-summary-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.val-summary-chips {
+    margin-top: 8px;
+}
+
+.val-proker-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.val-proker-stat-box {
+    background-color: var(--oes-canvas-50);
+    border: 1px solid var(--oes-neutral-200);
+    border-radius: var(--radius-lg);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.val-proker-stat-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--oes-neutral-500);
+}
+
+.val-proker-stat-val {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--oes-neutral-900);
+}
+
+.val-proker-footer {
+    margin-top: auto;
+    padding-top: 4px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.val-proker-btn,
+.val-sesi-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.val-sesi-filter-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.val-sesi-search {
+    width: 220px;
+    padding: 7px 12px;
+    font-size: 13px;
+}
+
+.val-sesi-date {
+    width: 158px;
+    padding: 7px 10px;
+    font-size: 13px;
+}
+
+.val-section-bar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.val-section-title-group {
+    min-width: 0;
+    flex: 1;
+}
+
+.val-section-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--oes-primary-950);
+}
+
+.val-section-heading h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--oes-primary-950);
+}
+
+.val-section-sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--oes-neutral-500);
+}
+
+.val-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--oes-neutral-600);
+    text-decoration: none;
+    padding: 6px 10px;
+    border-radius: var(--radius-md);
+    transition: background-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+
+.val-back-link:hover {
+    background-color: var(--oes-neutral-100);
+    color: var(--oes-primary-950);
+}
+
+.val-pill-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.val-pill-status.is-success {
+    background-color: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #047857;
+}
+
+.val-pill-status.is-active {
+    background-color: var(--oes-primary-50);
+    border-color: var(--oes-primary-200);
+    color: var(--oes-primary-800);
+}
+
+.val-pill-status.is-warning {
+    background-color: var(--oes-warning-bg);
+    border-color: var(--oes-warning-border);
+    color: var(--oes-warning-text);
+}
+
+.val-pill-status.is-neutral {
+    background-color: var(--oes-neutral-100);
+    border-color: var(--oes-neutral-200);
+    color: var(--oes-neutral-600);
+}
+
+.val-sesi-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.val-sesi-card {
+    background-color: var(--oes-white);
+    border: 1px solid var(--oes-neutral-200);
+    border-radius: var(--radius-xl);
+    padding: 20px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.val-sesi-card:hover {
+    border-color: var(--oes-primary-300);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+.val-sesi-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex: 1;
+}
+
+.val-date-box {
+    width: 60px;
+    min-width: 60px;
+    height: 64px;
+    border-radius: var(--radius-lg);
+    background-color: var(--oes-primary-50);
+    border: 1px solid var(--oes-primary-100);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    flex-shrink: 0;
+}
+
+.val-date-box.is-tbd {
+    background-color: var(--oes-neutral-100);
+    border-color: var(--oes-neutral-200);
+}
+
+.val-date-month {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--oes-primary-700);
+    line-height: 1.1;
+}
+
+.val-date-box.is-tbd .val-date-month,
+.val-date-box.is-tbd .val-date-day {
+    color: var(--oes-neutral-500);
+}
+
+.val-date-day {
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--oes-primary-950);
+    line-height: 1.1;
+}
+
+.val-sesi-body {
+    min-width: 0;
+    flex: 1;
+}
+
+.val-sesi-meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+
+.val-sesi-seq {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--oes-neutral-500);
+}
+
+.val-sesi-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--oes-neutral-900);
+    line-height: 1.35;
+}
+
+.val-sesi-desc {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--oes-neutral-500);
+    line-height: 1.45;
+    word-break: break-word;
+}
+
+.val-sesi-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+    text-align: right;
+}
+
+.val-sesi-progress {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+}
+
+.val-sesi-progress-label {
+    font-size: 11px;
+    color: var(--oes-neutral-500);
+}
+
+.val-sesi-progress-val {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--oes-neutral-900);
+}
+
+@media (max-width: 900px) {
+    .val-proker-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .val-proker-card {
+        padding: 16px;
+    }
+
+    .val-proker-btn {
+        width: 100%;
+    }
+
+    .val-sesi-card {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 16px;
+        gap: 14px;
+    }
+
+    .val-sesi-left {
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .val-date-box {
+        width: 52px;
+        min-width: 52px;
+        height: 56px;
+    }
+
+    .val-date-day {
+        font-size: 18px;
+    }
+
+    .val-sesi-right {
+        align-items: stretch;
+        text-align: left;
+        padding-top: 12px;
+        border-top: 1px dashed var(--oes-neutral-200);
+    }
+
+    .val-sesi-progress {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .val-sesi-btn {
+        width: 100%;
+    }
+
+    .val-sesi-filter-form {
+        width: 100%;
+    }
+
+    .val-sesi-search,
+    .val-sesi-date {
+        width: 100%;
+        flex: 1 1 100%;
+    }
+}
+
+
+

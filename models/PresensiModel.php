@@ -160,7 +160,7 @@ class PresensiModel
         ]);
     }
 
-    public function getAntreanKoordinator(int $idProker, int $idDivisi): array
+    public function getAntreanKoordinator(int $idProker, int $idDivisi, int $idKegiatan = 0): array
     {
         $sql = "SELECT pr.*, u.nama AS nama_anggota, u.nim,
                     k.nama_kegiatan, k.bobot_poin, k.tanggal, k.jam_mulai, k.jam_selesai,
@@ -172,15 +172,20 @@ class PresensiModel
                 LEFT JOIN divisi d ON pp.id_divisi = d.id_divisi
                 WHERE k.id_proker = :id_proker
                     AND pp.id_divisi = :id_divisi
-                    AND pp.jabatan = 'Anggota'
-                ORDER BY CASE WHEN pr.status_validasi = 'Menunggu' THEN 0 WHEN pr.status_validasi IN ('Disetujui', 'Sah') THEN 1 ELSE 2 END,
+                    AND pp.jabatan = 'Anggota'";
+        $params = ['id_proker' => $idProker, 'id_divisi' => $idDivisi];
+        if ($idKegiatan > 0) {
+            $sql .= " AND k.id_kegiatan = :id_kegiatan";
+            $params['id_kegiatan'] = $idKegiatan;
+        }
+        $sql .= " ORDER BY CASE WHEN pr.status_validasi = 'Menunggu' THEN 0 WHEN pr.status_validasi IN ('Disetujui', 'Sah') THEN 1 ELSE 2 END,
                          pr.waktu_presensi DESC";
         $stmt = $this->conn->prepare($sql);
-        $stmt->execute(['id_proker' => $idProker, 'id_divisi' => $idDivisi]);
+        $stmt->execute($params);
         return $stmt->fetchAll();
     }
 
-    public function getAntreanAdmin(int $idProker = 0): array
+    public function getAntreanAdmin(int $idProker = 0, int $idKegiatan = 0): array
     {
         $sql = "SELECT pr.*, u.nama AS nama_koordinator, u.nim,
                     k.nama_kegiatan, k.bobot_poin, k.tanggal, k.jam_mulai, k.jam_selesai,
@@ -199,9 +204,131 @@ class PresensiModel
             $sql .= " AND k.id_proker = :id_proker";
             $params['id_proker'] = $idProker;
         }
+        if ($idKegiatan > 0) {
+            $sql .= " AND k.id_kegiatan = :id_kegiatan";
+            $params['id_kegiatan'] = $idKegiatan;
+        }
 
         $sql .= " ORDER BY CASE WHEN pr.status_validasi = 'Menunggu' THEN 0 WHEN pr.status_validasi IN ('Disetujui', 'Sah') THEN 1 ELSE 2 END,
                         pr.waktu_presensi DESC";
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    public function getRingkasanProkerValidasi(bool $isAdmin, int $userId, string $keyword = ''): array
+    {
+        $keyword = trim($keyword);
+        $params  = [];
+
+        if ($isAdmin) {
+            $sql = "SELECT p.id_proker, p.nama_proker, p.periode, p.status_proker,
+                        p.tanggal_mulai, p.tanggal_selesai, p.deskripsi,
+                        COUNT(DISTINCT k.id_kegiatan) AS total_sesi,
+                        COUNT(DISTINCT CASE WHEN pp.jabatan = 'Koordinator' THEN pr.id_presensi END) AS total_presensi,
+                        COUNT(DISTINCT CASE WHEN pp.jabatan = 'Koordinator' AND pr.status_validasi = 'Menunggu' THEN pr.id_presensi END) AS menunggu,
+                        COUNT(DISTINCT CASE WHEN pp.jabatan = 'Koordinator' AND pr.status_validasi IN ('Disetujui', 'Sah') THEN pr.id_presensi END) AS disetujui,
+                        COUNT(DISTINCT CASE WHEN pp.jabatan = 'Koordinator' AND pr.status_validasi = 'Ditolak' THEN pr.id_presensi END) AS ditolak
+                    FROM proker p
+                    LEFT JOIN sesi_presensi k ON k.id_proker = p.id_proker
+                    LEFT JOIN presensi pr ON pr.id_kegiatan = k.id_kegiatan
+                    LEFT JOIN panitia_proker pp ON pp.id_proker = p.id_proker AND pp.id_user = pr.id_user
+                    WHERE p.status_proker <> 'Nonaktif'";
+            if ($keyword !== '') {
+                $sql .= " AND (p.nama_proker ILIKE :q1 OR p.periode ILIKE :q2)";
+                $params['q1'] = '%' . $keyword . '%';
+                $params['q2'] = '%' . $keyword . '%';
+            }
+            $sql .= " GROUP BY p.id_proker
+                      ORDER BY (COUNT(DISTINCT CASE WHEN pp.jabatan = 'Koordinator' AND pr.status_validasi = 'Menunggu' THEN pr.id_presensi END) > 0) DESC,
+                               CASE WHEN p.status_proker = 'Berjalan' THEN 0 WHEN p.status_proker = 'Perencanaan' THEN 1 ELSE 2 END,
+                               p.id_proker DESC";
+        } else {
+            $sql = "SELECT p.id_proker, p.nama_proker, p.periode, p.status_proker,
+                        p.tanggal_mulai, p.tanggal_selesai, p.deskripsi,
+                        pp_koor.id_divisi AS id_divisi_koor,
+                        d_koor.nama_divisi AS nama_divisi_koor,
+                        COUNT(DISTINCT k.id_kegiatan) AS total_sesi,
+                        COUNT(DISTINCT CASE WHEN pp_ang.jabatan = 'Anggota' AND pp_ang.id_divisi = pp_koor.id_divisi THEN pr.id_presensi END) AS total_presensi,
+                        COUNT(DISTINCT CASE WHEN pp_ang.jabatan = 'Anggota' AND pp_ang.id_divisi = pp_koor.id_divisi AND pr.status_validasi = 'Menunggu' THEN pr.id_presensi END) AS menunggu,
+                        COUNT(DISTINCT CASE WHEN pp_ang.jabatan = 'Anggota' AND pp_ang.id_divisi = pp_koor.id_divisi AND pr.status_validasi IN ('Disetujui', 'Sah') THEN pr.id_presensi END) AS disetujui,
+                        COUNT(DISTINCT CASE WHEN pp_ang.jabatan = 'Anggota' AND pp_ang.id_divisi = pp_koor.id_divisi AND pr.status_validasi = 'Ditolak' THEN pr.id_presensi END) AS ditolak
+                    FROM panitia_proker pp_koor
+                    JOIN proker p ON p.id_proker = pp_koor.id_proker
+                    LEFT JOIN divisi d_koor ON d_koor.id_divisi = pp_koor.id_divisi
+                    LEFT JOIN sesi_presensi k ON k.id_proker = p.id_proker AND (k.id_divisi IS NULL OR k.id_divisi = pp_koor.id_divisi)
+                    LEFT JOIN presensi pr ON pr.id_kegiatan = k.id_kegiatan
+                    LEFT JOIN panitia_proker pp_ang ON pp_ang.id_proker = p.id_proker AND pp_ang.id_user = pr.id_user
+                    WHERE pp_koor.id_user = :uid
+                      AND pp_koor.jabatan = 'Koordinator'
+                      AND p.status_proker <> 'Nonaktif'";
+            $params['uid'] = $userId;
+            if ($keyword !== '') {
+                $sql .= " AND (p.nama_proker ILIKE :q1 OR p.periode ILIKE :q2)";
+                $params['q1'] = '%' . $keyword . '%';
+                $params['q2'] = '%' . $keyword . '%';
+            }
+            $sql .= " GROUP BY p.id_proker, pp_koor.id_divisi, d_koor.nama_divisi
+                      ORDER BY (COUNT(DISTINCT CASE WHEN pp_ang.jabatan = 'Anggota' AND pp_ang.id_divisi = pp_koor.id_divisi AND pr.status_validasi = 'Menunggu' THEN pr.id_presensi END) > 0) DESC,
+                               CASE WHEN p.status_proker = 'Berjalan' THEN 0 WHEN p.status_proker = 'Perencanaan' THEN 1 ELSE 2 END,
+                               p.id_proker DESC";
+        }
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    public function getRingkasanSesiValidasi(int $idProker, bool $isAdmin, int $idDivisiKoor = 0, string $keyword = '', string $tanggal = ''): array
+    {
+        $keyword = trim($keyword);
+        $tanggal = trim($tanggal);
+        $params  = ['id_proker' => $idProker];
+
+        $extraWhere = '';
+        if ($keyword !== '') {
+            $extraWhere .= " AND k.nama_kegiatan ILIKE :q_sesi";
+            $params['q_sesi'] = '%' . $keyword . '%';
+        }
+        if ($tanggal !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
+            $extraWhere .= " AND k.tanggal = :tgl_sesi";
+            $params['tgl_sesi'] = $tanggal;
+        }
+
+        if ($isAdmin) {
+            $sql = "SELECT k.*, d.nama_divisi,
+                        COUNT(DISTINCT CASE WHEN pp.jabatan = 'Koordinator' THEN pr.id_presensi END) AS total_presensi,
+                        COUNT(DISTINCT CASE WHEN pp.jabatan = 'Koordinator' AND pr.status_validasi = 'Menunggu' THEN pr.id_presensi END) AS menunggu,
+                        COUNT(DISTINCT CASE WHEN pp.jabatan = 'Koordinator' AND pr.status_validasi IN ('Disetujui', 'Sah') THEN pr.id_presensi END) AS disetujui,
+                        COUNT(DISTINCT CASE WHEN pp.jabatan = 'Koordinator' AND pr.status_validasi = 'Ditolak' THEN pr.id_presensi END) AS ditolak
+                    FROM sesi_presensi k
+                    LEFT JOIN divisi d ON k.id_divisi = d.id_divisi
+                    LEFT JOIN presensi pr ON pr.id_kegiatan = k.id_kegiatan
+                    LEFT JOIN panitia_proker pp ON pp.id_proker = k.id_proker AND pp.id_user = pr.id_user
+                    WHERE k.id_proker = :id_proker{$extraWhere}
+                    GROUP BY k.id_kegiatan, d.nama_divisi
+                    ORDER BY k.tanggal DESC NULLS LAST, k.jam_mulai DESC NULLS LAST, k.id_kegiatan DESC";
+        } else {
+            $sql = "SELECT k.*, d.nama_divisi,
+                        COUNT(DISTINCT CASE WHEN pp.jabatan = 'Anggota' AND pp.id_divisi = :id_div1 THEN pr.id_presensi END) AS total_presensi,
+                        COUNT(DISTINCT CASE WHEN pp.jabatan = 'Anggota' AND pp.id_divisi = :id_div2 AND pr.status_validasi = 'Menunggu' THEN pr.id_presensi END) AS menunggu,
+                        COUNT(DISTINCT CASE WHEN pp.jabatan = 'Anggota' AND pp.id_divisi = :id_div3 AND pr.status_validasi IN ('Disetujui', 'Sah') THEN pr.id_presensi END) AS disetujui,
+                        COUNT(DISTINCT CASE WHEN pp.jabatan = 'Anggota' AND pp.id_divisi = :id_div4 AND pr.status_validasi = 'Ditolak' THEN pr.id_presensi END) AS ditolak
+                    FROM sesi_presensi k
+                    LEFT JOIN divisi d ON k.id_divisi = d.id_divisi
+                    LEFT JOIN presensi pr ON pr.id_kegiatan = k.id_kegiatan
+                    LEFT JOIN panitia_proker pp ON pp.id_proker = k.id_proker AND pp.id_user = pr.id_user
+                    WHERE k.id_proker = :id_proker
+                      AND (k.id_divisi IS NULL OR k.id_divisi = :id_div5){$extraWhere}
+                    GROUP BY k.id_kegiatan, d.nama_divisi
+                    ORDER BY k.tanggal DESC NULLS LAST, k.jam_mulai DESC NULLS LAST, k.id_kegiatan DESC";
+            $params['id_div1'] = $idDivisiKoor;
+            $params['id_div2'] = $idDivisiKoor;
+            $params['id_div3'] = $idDivisiKoor;
+            $params['id_div4'] = $idDivisiKoor;
+            $params['id_div5'] = $idDivisiKoor;
+        }
 
         $stmt = $this->conn->prepare($sql);
         $stmt->execute($params);

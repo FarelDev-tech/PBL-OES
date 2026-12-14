@@ -33,7 +33,7 @@ if ($idProker > 0 && in_array($action, $aksiKontenProker, true)) {
     if ($cekProkerStatus && in_array($cekProkerStatus['status_proker'] ?? '', ['Selesai', 'Nonaktif'], true)) {
         setFlash('error', 'Program kerja sudah berstatus ' . $cekProkerStatus['status_proker'] . '. Data hanya dapat dilihat.');
         $tabRedirect = in_array($action, ['tambah_kegiatan', 'update_jadwal_kegiatan', 'atur_pelaksanaan', 'hapus_kegiatan'], true) ? 'kegiatan' : 'panitia';
-        header('Location: detail.php?id=' . $idProker . '&tab=' . $tabRedirect);
+        header('Location: detail.php?id=' . $idProker . '&tab=' . $tabRedirect . '#proker-tabs');
         exit;
     }
 }
@@ -44,7 +44,7 @@ try {
         $isKoorProker = ($panitiaUser && $panitiaUser['jabatan'] === 'Koordinator');
         if (!$isAdmin && !$isKoorProker) {
             setFlash('error', 'Akses ditolak. Hanya Admin atau Koordinator yang dapat menambahkan kegiatan.');
-            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
             exit;
         }
 
@@ -62,7 +62,7 @@ try {
 
         if ($namaKeg === '') {
             setFlash('error', 'Nama kegiatan wajib diisi.');
-            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
             exit;
         }
 
@@ -72,7 +72,7 @@ try {
             (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])
         )) {
             setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
-            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
             exit;
         }
 
@@ -89,7 +89,7 @@ try {
             'tempat_atau_link' => !empty($_POST['tempat_atau_link']) ? trim($_POST['tempat_atau_link']) : null,
         ]);
         setFlash('success', 'Kegiatan proker berhasil ditambahkan.');
-        header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+        header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
         exit;
     } elseif ($action === 'update_jadwal_kegiatan' || $action === 'atur_pelaksanaan') {
         $idKegiatan   = (int) ($_POST['id_kegiatan'] ?? 0);
@@ -100,7 +100,7 @@ try {
         $canKelola = $isAdmin || ($isKoorProker && $detailKeg && (empty($detailKeg['id_divisi']) || (int) ($detailKeg['id_divisi'] ?? 0) === (int) ($panitiaUser['id_divisi'] ?? 0)));
         if (!$canKelola) {
             setFlash('error', 'Akses ditolak. Anda tidak berhak mengatur kegiatan ini.');
-            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
             exit;
         }
 
@@ -119,14 +119,14 @@ try {
 
         if (empty($tanggal) || empty($jamMulai) || empty($jamSelesai) || empty($tempat)) {
             setFlash('error', 'Harap lengkapi tanggal, jam mulai, jam selesai, dan tempat/tautan kegiatan.');
-            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
             exit;
         }
 
         if ((!empty($proker['tanggal_mulai']) && $tanggal < $proker['tanggal_mulai']) ||
             (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])) {
             setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
-            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
             exit;
         }
 
@@ -139,19 +139,19 @@ try {
         ]);
 
         setFlash('success', 'Jadwal dan pelaksanaan kegiatan berhasil disimpan.');
-        header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+        header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
         exit;
     } elseif ($action === 'hapus_kegiatan') {
         $idKegiatan = (int) ($_POST['id_kegiatan'] ?? 0);
         if (!$isAdmin) {
             setFlash('error', 'Akses ditolak. Hanya Administrator yang dapat menghapus kegiatan.');
-            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
             exit;
         }
 
         $prokerModel->deleteKegiatan($idKegiatan);
         setFlash('success', 'Kegiatan berhasil dihapus.');
-        header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+        header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
         exit;
     }
 
@@ -244,13 +244,13 @@ try {
             $prokerModel->addDivisi($idProker, $namaDiv);
             setFlash('success', 'Divisi baru berhasil ditambahkan.');
         }
-        header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+        header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
         exit;
     } elseif ($action === 'hapus_divisi') {
         $idDivisi = (int) ($_POST['id_divisi'] ?? 0);
         $prokerModel->deleteDivisi($idProker, $idDivisi);
         setFlash('success', 'Divisi berhasil dihapus.');
-        header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+        header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
         exit;
     } elseif ($action === 'atur_koordinator_divisi') {
         $idDivisi   = (int) ($_POST['id_divisi'] ?? 0);
@@ -258,7 +258,7 @@ try {
 
         if ($idDivisi <= 0) {
             setFlash('error', 'Divisi tidak valid.');
-            header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+            header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
             exit;
         }
 
@@ -269,7 +269,7 @@ try {
         } else {
             setFlash('success', 'Koordinator divisi berhasil dikosongkan.');
         }
-        header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+        header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
         exit;
     } elseif ($action === 'tambah_panitia') {
         $userIds  = $_POST['user_ids'] ?? $_POST['id_users'] ?? [];
@@ -282,26 +282,26 @@ try {
 
         if (!is_array($userIds) || empty($userIds)) {
             setFlash('error', 'Pilih minimal 1 anggota untuk ditambahkan ke kepanitiaan.');
-            header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+            header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
             exit;
         }
 
         if ($jabatan === 'Koordinator') {
             if (empty($idDivisi)) {
                 setFlash('error', 'Divisi wajib dipilih untuk jabatan Koordinator.');
-                header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+                header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
                 exit;
             }
             if (count($userIds) > 1) {
                 setFlash('error', 'Setiap divisi hanya boleh memiliki 1 Koordinator.');
-                header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+                header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
                 exit;
             }
             $koorAda = $prokerModel->getKoordinatorDivisi($idProker, $idDivisi);
             if ($koorAda) {
                 $nmDiv = $koorAda['nama_divisi'] ?: 'Divisi ini';
                 setFlash('error', "{$nmDiv} sudah memiliki Koordinator ({$koorAda['nama']}). Setiap divisi hanya boleh memiliki 1 Koordinator.");
-                header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+                header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
                 exit;
             }
         }
@@ -311,7 +311,7 @@ try {
             $prokerModel->syncUserRole((int) $uid);
         }
         setFlash('success', "$jumlah anggota berhasil ditambahkan ke kepanitiaan proker.");
-        header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+        header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
         exit;
     } elseif ($action === 'ubah_panitia' || $action === 'atur_jabatan') {
         $idPanitia = (int) ($_POST['id_panitia'] ?? 0);
@@ -321,14 +321,14 @@ try {
         if ($jabatan === 'Koordinator') {
             if (empty($idDivisi)) {
                 setFlash('error', 'Divisi wajib dipilih untuk jabatan Koordinator.');
-                header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+                header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
                 exit;
             }
             $koorAda = $prokerModel->getKoordinatorDivisi($idProker, $idDivisi, $idPanitia);
             if ($koorAda) {
                 $nmDiv = $koorAda['nama_divisi'] ?: 'Divisi ini';
                 setFlash('error', "{$nmDiv} sudah memiliki Koordinator ({$koorAda['nama']}). Setiap divisi hanya boleh memiliki 1 Koordinator.");
-                header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+                header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
                 exit;
             }
         }
@@ -339,7 +339,7 @@ try {
             $prokerModel->syncUserRole($idUserPanitia);
         }
         setFlash('success', 'Data kepanitiaan anggota berhasil diperbarui.');
-        header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+        header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
         exit;
     } elseif ($action === 'hapus_panitia' || $action === 'keluarkan_panitia') {
         $idPanitia     = (int) ($_POST['id_panitia'] ?? 0);
@@ -349,13 +349,13 @@ try {
             $prokerModel->syncUserRole($idUserPanitia);
         }
         setFlash('success', 'Anggota berhasil dikeluarkan dari kepanitiaan.');
-        header('Location: detail.php?id=' . $idProker . '&tab=panitia');
+        header('Location: detail.php?id=' . $idProker . '&tab=panitia#proker-tabs');
         exit;
     }
 } catch (InvalidArgumentException $e) {
     setFlash('error', $e->getMessage());
     if ($idProker > 0) {
-        header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+        header('Location: detail.php?id=' . $idProker . '&tab=kegiatan#proker-tabs');
         exit;
     }
 } catch (Throwable $e) {
