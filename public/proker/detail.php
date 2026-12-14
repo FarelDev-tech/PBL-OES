@@ -1423,6 +1423,24 @@ function cekSubmitPanitia(form) {
     }
     return true;
 }
+
+(function initJobdeskDivisiPillsScroll() {
+    const pills = document.querySelector('.jd-pills');
+    if (!pills) return;
+
+    const activePill = pills.querySelector('.btn-dark');
+    if (activePill && pills.scrollWidth > pills.clientWidth) {
+        activePill.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+    }
+
+    pills.addEventListener('wheel', function (e) {
+        if (pills.scrollWidth <= pills.clientWidth) return;
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            pills.scrollLeft += e.deltaY;
+        }
+    }, { passive: false });
+})();
 </script>
 
 <?php include __DIR__ . '/../../includes/footer.php'; ?>
