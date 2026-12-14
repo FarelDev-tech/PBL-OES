@@ -30,8 +30,8 @@ $aksiKontenProker = [
 ];
 if ($idProker > 0 && in_array($action, $aksiKontenProker, true)) {
     $cekProkerStatus = $prokerModel->getById($idProker);
-    if ($cekProkerStatus && in_array($cekProkerStatus['status_proker'] ?? '', ['Selesai', 'Nonaktif'], true)) {
-        setFlash('error', 'Program kerja sudah berstatus ' . $cekProkerStatus['status_proker'] . '. Data hanya dapat dilihat.');
+    if (isProkerTerkunci($cekProkerStatus)) {
+        setFlash('error', alasanProkerTerkunci($cekProkerStatus));
         $tabRedirect = in_array($action, ['tambah_kegiatan', 'update_jadwal_kegiatan', 'atur_pelaksanaan', 'hapus_kegiatan'], true) ? 'kegiatan' : 'panitia';
         header('Location: detail.php?id=' . $idProker . '&tab=' . $tabRedirect);
         exit;
@@ -66,12 +66,20 @@ try {
             exit;
         }
 
-        $tanggal = !empty($_POST['tanggal']) ? $_POST['tanggal'] : null;
-        if (!empty($tanggal) && (
-            (!empty($proker['tanggal_mulai']) && $tanggal < $proker['tanggal_mulai']) ||
-            (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])
-        )) {
-            setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
+        $tanggal    = !empty($_POST['tanggal']) ? $_POST['tanggal'] : null;
+        $jamMulai   = !empty($_POST['jam_mulai']) ? $_POST['jam_mulai'] : null;
+        $jamSelesai = !empty($_POST['jam_selesai']) ? $_POST['jam_selesai'] : null;
+        if (!empty($tanggal)) {
+            $errTgl = validasiTanggalDalamProker($tanggal, $proker, true, 'Tanggal kegiatan');
+            if ($errTgl !== null) {
+                setFlash('error', $errTgl);
+                header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+                exit;
+            }
+        }
+        $errJam = validasiJadwalWaktuKegiatan($tanggal, $jamMulai, $jamSelesai);
+        if ($errJam !== null) {
+            setFlash('error', $errJam);
             header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
             exit;
         }
@@ -83,8 +91,8 @@ try {
             'jenis_kegiatan'   => $jenisKeg,
             'bobot_poin'       => $bobotPoin,
             'tanggal'          => $tanggal,
-            'jam_mulai'        => !empty($_POST['jam_mulai']) ? $_POST['jam_mulai'] : null,
-            'jam_selesai'      => !empty($_POST['jam_selesai']) ? $_POST['jam_selesai'] : null,
+            'jam_mulai'        => $jamMulai,
+            'jam_selesai'      => $jamSelesai,
             'pelaksanaan'      => !empty($_POST['pelaksanaan']) ? $_POST['pelaksanaan'] : (!empty($_POST['mode_kegiatan']) ? $_POST['mode_kegiatan'] : null),
             'tempat_atau_link' => !empty($_POST['tempat_atau_link']) ? trim($_POST['tempat_atau_link']) : null,
         ]);
@@ -100,6 +108,12 @@ try {
         $canKelola = $isAdmin || ($isKoorProker && $detailKeg && (empty($detailKeg['id_divisi']) || (int) ($detailKeg['id_divisi'] ?? 0) === (int) ($panitiaUser['id_divisi'] ?? 0)));
         if (!$canKelola) {
             setFlash('error', 'Akses ditolak. Anda tidak berhak mengatur kegiatan ini.');
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+            exit;
+        }
+
+        if ($detailKeg && isKegiatanBerakhir($detailKeg)) {
+            setFlash('error', 'Jadwal kegiatan "' . $detailKeg['nama_kegiatan'] . '" sudah berakhir dan otomatis terkunci sehingga tidak dapat diubah lagi.');
             header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
             exit;
         }
@@ -123,9 +137,15 @@ try {
             exit;
         }
 
-        if ((!empty($proker['tanggal_mulai']) && $tanggal < $proker['tanggal_mulai']) ||
-            (!empty($proker['tanggal_selesai']) && $tanggal > $proker['tanggal_selesai'])) {
-            setFlash('error', 'Tanggal kegiatan (' . formatTanggal($tanggal) . ') harus berada dalam batas waktu program kerja (' . formatTanggal($proker['tanggal_mulai']) . ' s/d ' . formatTanggal($proker['tanggal_selesai']) . ').');
+        $errTgl = validasiTanggalDalamProker($tanggal, $proker, true, 'Tanggal kegiatan');
+        if ($errTgl !== null) {
+            setFlash('error', $errTgl);
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+            exit;
+        }
+        $errJam = validasiJadwalWaktuKegiatan($tanggal, $jamMulai, $jamSelesai);
+        if ($errJam !== null) {
+            setFlash('error', $errJam);
             header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
             exit;
         }
@@ -149,6 +169,13 @@ try {
             exit;
         }
 
+        $detailKeg = $prokerModel->getDetailKegiatan($idKegiatan);
+        if ($detailKeg && isKegiatanBerakhir($detailKeg)) {
+            setFlash('error', 'Kegiatan "' . $detailKeg['nama_kegiatan'] . '" sudah berakhir dan terkunci sehingga tidak dapat dihapus.');
+            header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
+            exit;
+        }
+
         $prokerModel->deleteKegiatan($idKegiatan);
         setFlash('success', 'Kegiatan berhasil dihapus.');
         header('Location: detail.php?id=' . $idProker . '&tab=kegiatan');
@@ -167,6 +194,11 @@ try {
         $selesai    = $_POST['tanggal_selesai'] ?? '';
         if ($namaProker === '' || empty($mulai) || empty($selesai)) {
             setFlash('error', 'Harap lengkapi nama serta tanggal mulai dan tanggal selesai program kerja.');
+            header('Location: index.php');
+            exit;
+        }
+        if ($mulai < date('Y-m-d')) {
+            setFlash('error', 'Tanggal mulai program kerja baru minimal hari ini (' . formatTanggal(date('Y-m-d')) . '), tidak boleh tanggal kemarin atau yang sudah lewat.');
             header('Location: index.php');
             exit;
         }

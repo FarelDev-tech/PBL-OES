@@ -269,7 +269,7 @@ class ProkerModel
 
     public function getDetailKegiatan(int $idKegiatan): ?array
     {
-        $stmt = $this->conn->prepare("SELECT k.*, p.nama_proker, d.nama_divisi
+        $stmt = $this->conn->prepare("SELECT k.*, p.nama_proker, p.status_proker, p.tanggal_selesai, d.nama_divisi
                                     FROM sesi_presensi k
                                     JOIN proker p ON k.id_proker = p.id_proker
                                     LEFT JOIN divisi d ON k.id_divisi = d.id_divisi

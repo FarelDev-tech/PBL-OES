@@ -13,6 +13,13 @@ class PresensiModel
     // Cek apakah sesi presensi sedang berada pada jadwal/jam yang ditentukan
     public function cekWaktuPresensi(array $sesi): array
     {
+        if (function_exists('isProkerTerkunci') && isProkerTerkunci($sesi)) {
+            return [
+                'bisa'   => false,
+                'status' => 'proker_berakhir',
+                'alasan' => 'Proker Sudah Berakhir / Terkunci',
+            ];
+        }
         if (($sesi['status_detail'] ?? '') === 'Belum Dilengkapi') {
             return [
                 'bisa'   => false,
@@ -32,23 +39,42 @@ class PresensiModel
         $jamMulai   = trim((string) ($sesi['jam_mulai'] ?? ''));
         $jamSelesai = trim((string) ($sesi['jam_selesai'] ?? ''));
 
-        if ($tgl !== '' && $jamMulai !== '') {
-            $now     = time();
-            $tsMulai = strtotime($tgl . ' ' . $jamMulai);
-            if ($tsMulai !== false && $now < $tsMulai) {
-                $labelMulai = function_exists('formatTanggal')
-                    ? formatTanggal($tgl) . ' • ' . formatJam($jamMulai)
-                    : $tgl . ' ' . $jamMulai;
+        if ($tgl !== '') {
+            $today = date('Y-m-d');
+            if ($tgl < $today) {
+                $labelTgl = function_exists('formatTanggal') ? formatTanggal($tgl) : $tgl;
+                return [
+                    'bisa'   => false,
+                    'status' => 'berakhir',
+                    'alasan' => 'Kegiatan Telah Berakhir (' . $labelTgl . ')',
+                ];
+            }
+
+            $now = time();
+            if ($jamMulai !== '') {
+                $tsMulai = strtotime($tgl . ' ' . $jamMulai);
+                if ($tsMulai !== false && $now < $tsMulai) {
+                    $labelMulai = function_exists('formatTanggal')
+                        ? formatTanggal($tgl) . ' • ' . formatJam($jamMulai)
+                        : $tgl . ' ' . $jamMulai;
+                    return [
+                        'bisa'   => false,
+                        'status' => 'belum_mulai',
+                        'alasan' => 'Presensi Belum Dibuka (Mulai ' . $labelMulai . ')',
+                    ];
+                }
+            } elseif ($tgl > $today) {
+                $labelTgl = function_exists('formatTanggal') ? formatTanggal($tgl) : $tgl;
                 return [
                     'bisa'   => false,
                     'status' => 'belum_mulai',
-                    'alasan' => 'Presensi Belum Dibuka (Mulai ' . $labelMulai . ')',
+                    'alasan' => 'Presensi Belum Dibuka (' . $labelTgl . ')',
                 ];
             }
 
             if ($jamSelesai !== '') {
                 $tsSelesai = strtotime($tgl . ' ' . $jamSelesai);
-                if ($tsSelesai !== false && $tsMulai !== false && $tsSelesai >= $tsMulai && $now > $tsSelesai) {
+                if ($tsSelesai !== false && $now > $tsSelesai) {
                     $labelSelesai = function_exists('formatJam') ? formatJam($jamSelesai) : $jamSelesai;
                     return [
                         'bisa'   => false,
@@ -64,7 +90,7 @@ class PresensiModel
 
     public function getKegiatanUser(int $userId, int $prokerId = 0, string $jenisFilter = '', string $statusFilter = ''): array
     {
-        $sql = "SELECT k.*, p.nama_proker, pp.jabatan AS jabatan_di_proker,
+        $sql = "SELECT k.*, p.nama_proker, p.status_proker, p.tanggal_selesai, pp.jabatan AS jabatan_di_proker,
                     d_user.nama_divisi AS nama_divisi_user,
                     d_keg.nama_divisi AS nama_divisi_kegiatan,
                     pr.id_presensi, pr.waktu_presensi, pr.foto_selfie,

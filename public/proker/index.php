@@ -273,13 +273,14 @@ include __DIR__ . '/../../includes/header.php';
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label">Tanggal Mulai *</label>
-                    <input type="date" name="tanggal_mulai" id="tambah-mulai-proker" class="form-control w-full" required>
+                    <input type="date" name="tanggal_mulai" id="tambah-mulai-proker" class="form-control w-full" min="<?php echo date('Y-m-d'); ?>" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Tanggal Selesai *</label>
-                    <input type="date" name="tanggal_selesai" id="tambah-selesai-proker" class="form-control w-full" required>
+                    <input type="date" name="tanggal_selesai" id="tambah-selesai-proker" class="form-control w-full" min="<?php echo date('Y-m-d'); ?>" required>
                 </div>
             </div>
+            <p id="err-tambah-proker-tgl" class="text-xs text-oes-danger-text mb-3" style="display:none; margin-top:-6px;"></p>
 
             <div class="form-group">
                 <label class="form-label">Status Proker</label>
@@ -359,12 +360,43 @@ include __DIR__ . '/../../includes/header.php';
 </div>
 
 <script>
+const TANGGAL_HARI_INI = '<?php echo date('Y-m-d'); ?>';
+
 function validasiProker(form) {
-    const mulai = form.querySelector('input[name="tanggal_mulai"]');
+    const action  = (form.querySelector('input[name="action"]')?.value || '');
+    const mulai   = form.querySelector('input[name="tanggal_mulai"]');
     const selesai = form.querySelector('input[name="tanggal_selesai"]');
+    const errEl   = document.getElementById('err-tambah-proker-tgl');
+    if (errEl && action === 'tambah_proker') {
+        errEl.style.display = 'none';
+        errEl.textContent = '';
+    }
+    if (mulai) mulai.style.borderColor = '';
+    if (selesai) selesai.style.borderColor = '';
+
+    if (action === 'tambah_proker' && mulai && mulai.value && mulai.value < TANGGAL_HARI_INI) {
+        const pesan = 'Tanggal mulai program kerja baru minimal hari ini (' + TANGGAL_HARI_INI + '), tidak boleh tanggal yang sudah lewat.';
+        if (errEl) {
+            errEl.textContent = pesan;
+            errEl.style.display = 'block';
+        } else {
+            alert(pesan);
+        }
+        mulai.style.borderColor = 'var(--oes-danger-text)';
+        mulai.focus();
+        return false;
+    }
+
     if (mulai && selesai && mulai.value && selesai.value) {
         if (selesai.value < mulai.value) {
-            alert('Tanggal selesai proker tidak boleh lebih awal dari tanggal mulai (' + mulai.value + ').');
+            const pesan = 'Tanggal selesai proker tidak boleh lebih awal dari tanggal mulai (' + mulai.value + ').';
+            if (errEl && action === 'tambah_proker') {
+                errEl.textContent = pesan;
+                errEl.style.display = 'block';
+            } else {
+                alert(pesan);
+            }
+            selesai.style.borderColor = 'var(--oes-danger-text)';
             selesai.focus();
             return false;
         }
@@ -376,9 +408,9 @@ const tMulai = document.getElementById('tambah-mulai-proker');
 const tSelesai = document.getElementById('tambah-selesai-proker');
 if (tMulai && tSelesai) {
     tMulai.addEventListener('change', function() {
-        tSelesai.min = this.value;
-        if (tSelesai.value && tSelesai.value < this.value) {
-            tSelesai.value = this.value;
+        tSelesai.min = (this.value && this.value > TANGGAL_HARI_INI) ? this.value : TANGGAL_HARI_INI;
+        if (tSelesai.value && tSelesai.value < tSelesai.min) {
+            tSelesai.value = tSelesai.min;
         }
     });
 }
