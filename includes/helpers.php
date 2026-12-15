@@ -321,3 +321,105 @@ function validasiJadwalWaktuKegiatan(?string $tanggal, ?string $jamMulai, ?strin
     }
     return null;
 }
+
+// ============================================================
+// Helper Konversi & Optimasi Gambar ke WebP (Ringan & Cepat)
+// ============================================================
+
+function _simpanGdKeWebp($src, string $destPath, int $maxDim, int $quality): bool
+{
+    if (!$src || !function_exists('imagewebp')) {
+        return false;
+    }
+
+    $origW = imagesx($src);
+    $origH = imagesy($src);
+    if ($origW <= 0 || $origH <= 0) {
+        return false;
+    }
+
+    // Pastikan palette image (PNG-8) diubah ke truecolor agar imagewebp tidak gagal
+    if (!imageistruecolor($src) && function_exists('imagepalettetotruecolor')) {
+        imagepalettetotruecolor($src);
+    }
+
+    $targetW = $origW;
+    $targetH = $origH;
+    if ($maxDim > 0 && ($origW > $maxDim || $origH > $maxDim)) {
+        $ratio   = min($maxDim / $origW, $maxDim / $origH);
+        $targetW = max(1, (int) round($origW * $ratio));
+        $targetH = max(1, (int) round($origH * $ratio));
+    }
+
+    if ($targetW !== $origW || $targetH !== $origH) {
+        $dst = imagecreatetruecolor($targetW, $targetH);
+        if (!$dst) {
+            return false;
+        }
+        imagealphablending($dst, false);
+        imagesavealpha($dst, true);
+        $transparent = imagecolorallocatealpha($dst, 0, 0, 0, 127);
+        imagefilledrectangle($dst, 0, 0, $targetW, $targetH, $transparent);
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $targetW, $targetH, $origW, $origH);
+        $ok = @imagewebp($dst, $destPath, $quality);
+        unset($dst);
+        return (bool) $ok;
+    }
+
+    imagealphablending($src, false);
+    imagesavealpha($src, true);
+    return (bool) @imagewebp($src, $destPath, $quality);
+}
+
+function konversiGambarKeWebp(string $sourcePath, string $destPath, int $maxDim = 1600, int $quality = 82): bool
+{
+    if (!is_file($sourcePath) || !function_exists('imagewebp') || !function_exists('imagecreatefromstring')) {
+        return false;
+    }
+
+    $raw = @file_get_contents($sourcePath);
+    if ($raw === false || $raw === '') {
+        return false;
+    }
+
+    $src = @imagecreatefromstring($raw);
+    if (!$src) {
+        return false;
+    }
+
+    // Koreksi rotasi EXIF foto kamera HP (JPEG)
+    if (function_exists('exif_read_data') && function_exists('imagerotate')) {
+        $exif = @exif_read_data($sourcePath);
+        $ori  = (int) ($exif['Orientation'] ?? 1);
+        if ($ori === 3) {
+            $rot = @imagerotate($src, 180, 0);
+            if ($rot) $src = $rot;
+        } elseif ($ori === 6) {
+            $rot = @imagerotate($src, -90, 0);
+            if ($rot) $src = $rot;
+        } elseif ($ori === 8) {
+            $rot = @imagerotate($src, 90, 0);
+            if ($rot) $src = $rot;
+        }
+    }
+
+    $ok = _simpanGdKeWebp($src, $destPath, $maxDim, $quality);
+    unset($src);
+    return $ok;
+}
+
+function konversiBinaryKeWebp(string $binaryData, string $destPath, int $maxDim = 960, int $quality = 82): bool
+{
+    if ($binaryData === '' || !function_exists('imagewebp') || !function_exists('imagecreatefromstring')) {
+        return false;
+    }
+
+    $src = @imagecreatefromstring($binaryData);
+    if (!$src) {
+        return false;
+    }
+
+    $ok = _simpanGdKeWebp($src, $destPath, $maxDim, $quality);
+    unset($src);
+    return $ok;
+}

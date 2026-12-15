@@ -439,7 +439,7 @@ class JobdeskModel
      */
     public function getAntreanAdmin(int $idProker = 0): array
     {
-        $sql = "SELECT j.id_jobdesk, j.judul, j.deskripsi, j.deadline, j.bobot_poin,
+        $sql = "SELECT j.id_jobdesk, j.id_divisi, j.judul, j.deskripsi, j.deadline, j.bobot_poin,
                        j.status_kanban, j.status_validasi, j.catatan_validasi,
                        j.updated_at, d.nama_divisi, p.nama_proker,
                        COALESCE(json_agg(DISTINCT jsonb_build_object('id_user', u.id_user, 'nama', u.nama))
@@ -470,7 +470,7 @@ class JobdeskModel
             $sql .= " AND j.id_proker = :p";
             $params['p'] = $idProker;
         }
-        $sql .= " GROUP BY j.id_jobdesk, d.nama_divisi, p.nama_proker
+        $sql .= " GROUP BY j.id_jobdesk, j.id_divisi, d.nama_divisi, p.nama_proker
                   ORDER BY
                       CASE WHEN j.status_validasi = 'Menunggu' THEN 0
                            WHEN j.status_validasi IS NULL THEN 1
@@ -485,6 +485,90 @@ class JobdeskModel
             $r['penerima'] = json_decode($r['penerima'], true) ?: [];
         }
         return $rows;
+    }
+
+    /**
+     * Ringkasan per Program Kerja untuk Tahap 1 Validasi Jobdesk (Admin & Koordinator).
+     * Selaras dengan aturan lingkup validasi getAntreanAdmin / getAntreanKoordinator.
+     */
+    public function getRingkasanProkerValidasi(bool $isAdmin, int $userId, string $keyword = ''): array
+    {
+        $keyword = trim($keyword);
+        $params  = [];
+
+        if ($isAdmin) {
+            $sql = "SELECT p.id_proker, p.nama_proker, p.periode, p.status_proker,
+                        p.tanggal_mulai, p.tanggal_selesai, p.deskripsi,
+                        COUNT(DISTINCT j.id_jobdesk) AS total_jobdesk,
+                        COUNT(DISTINCT CASE WHEN j.status_validasi = 'Menunggu' THEN j.id_jobdesk END) AS menunggu,
+                        COUNT(DISTINCT CASE WHEN j.status_validasi = 'Disetujui' THEN j.id_jobdesk END) AS disetujui,
+                        COUNT(DISTINCT CASE WHEN j.status_validasi = 'Ditolak' THEN j.id_jobdesk END) AS ditolak
+                    FROM proker p
+                    LEFT JOIN jobdesk j ON j.id_proker = p.id_proker
+                      AND (
+                          EXISTS (
+                              SELECT 1 FROM jobdesk_anggota ja_k
+                              JOIN panitia_proker pp_k ON pp_k.id_user = ja_k.id_user AND pp_k.id_proker = j.id_proker
+                              WHERE ja_k.id_jobdesk = j.id_jobdesk AND pp_k.jabatan = 'Koordinator'
+                          )
+                          OR NOT EXISTS (
+                              SELECT 1 FROM jobdesk_anggota ja2
+                              JOIN panitia_proker pp2 ON pp2.id_user = ja2.id_user AND pp2.id_proker = j.id_proker
+                              WHERE ja2.id_jobdesk = j.id_jobdesk AND pp2.jabatan = 'Anggota'
+                          )
+                      )
+                    WHERE p.status_proker <> 'Nonaktif'";
+            if ($keyword !== '') {
+                $sql .= " AND (p.nama_proker ILIKE :q1 OR p.periode ILIKE :q2)";
+                $params['q1'] = '%' . $keyword . '%';
+                $params['q2'] = '%' . $keyword . '%';
+            }
+            $sql .= " GROUP BY p.id_proker
+                      ORDER BY (COUNT(DISTINCT CASE WHEN j.status_validasi = 'Menunggu' THEN j.id_jobdesk END) > 0) DESC,
+                               CASE WHEN p.status_proker = 'Berjalan' THEN 0 WHEN p.status_proker = 'Perencanaan' THEN 1 ELSE 2 END,
+                               p.id_proker DESC";
+        } else {
+            $sql = "SELECT p.id_proker, p.nama_proker, p.periode, p.status_proker,
+                        p.tanggal_mulai, p.tanggal_selesai, p.deskripsi,
+                        pp_koor.id_divisi AS id_divisi_koor,
+                        d_koor.nama_divisi AS nama_divisi_koor,
+                        COUNT(DISTINCT j.id_jobdesk) AS total_jobdesk,
+                        COUNT(DISTINCT CASE WHEN j.status_validasi = 'Menunggu' THEN j.id_jobdesk END) AS menunggu,
+                        COUNT(DISTINCT CASE WHEN j.status_validasi = 'Disetujui' THEN j.id_jobdesk END) AS disetujui,
+                        COUNT(DISTINCT CASE WHEN j.status_validasi = 'Ditolak' THEN j.id_jobdesk END) AS ditolak
+                    FROM panitia_proker pp_koor
+                    JOIN proker p ON p.id_proker = pp_koor.id_proker
+                    LEFT JOIN divisi d_koor ON d_koor.id_divisi = pp_koor.id_divisi
+                    LEFT JOIN jobdesk j ON j.id_proker = p.id_proker
+                      AND j.id_divisi = pp_koor.id_divisi
+                      AND EXISTS (
+                          SELECT 1 FROM jobdesk_anggota ja2
+                          JOIN panitia_proker pp2 ON pp2.id_user = ja2.id_user AND pp2.id_proker = j.id_proker
+                          WHERE ja2.id_jobdesk = j.id_jobdesk AND pp2.jabatan = 'Anggota'
+                      )
+                      AND NOT EXISTS (
+                          SELECT 1 FROM jobdesk_anggota ja_k
+                          JOIN panitia_proker pp_k ON pp_k.id_user = ja_k.id_user AND pp_k.id_proker = j.id_proker
+                          WHERE ja_k.id_jobdesk = j.id_jobdesk AND pp_k.jabatan = 'Koordinator'
+                      )
+                    WHERE pp_koor.id_user = :uid
+                      AND pp_koor.jabatan = 'Koordinator'
+                      AND p.status_proker <> 'Nonaktif'";
+            $params['uid'] = $userId;
+            if ($keyword !== '') {
+                $sql .= " AND (p.nama_proker ILIKE :q1 OR p.periode ILIKE :q2)";
+                $params['q1'] = '%' . $keyword . '%';
+                $params['q2'] = '%' . $keyword . '%';
+            }
+            $sql .= " GROUP BY p.id_proker, pp_koor.id_divisi, d_koor.nama_divisi
+                      ORDER BY (COUNT(DISTINCT CASE WHEN j.status_validasi = 'Menunggu' THEN j.id_jobdesk END) > 0) DESC,
+                               CASE WHEN p.status_proker = 'Berjalan' THEN 0 WHEN p.status_proker = 'Perencanaan' THEN 1 ELSE 2 END,
+                               p.id_proker DESC";
+        }
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
     }
 
     // Hitung antrean jobdesk status 'Menunggu' per role

@@ -9,6 +9,12 @@ $countJobdeskWait  = $countJobdeskWait  ?? 0;
 
 if (isset($pdo) && in_array($currentRole, ['koordinator', 'admin', 'super_admin'], true)) {
     $sidebarUserId = (int) ($_SESSION['user_id'] ?? 0);
+    if (!class_exists('PresensiModel') && file_exists(__DIR__ . '/../models/PresensiModel.php')) {
+        require_once __DIR__ . '/../models/PresensiModel.php';
+    }
+    if (!class_exists('JobdeskModel') && file_exists(__DIR__ . '/../models/JobdeskModel.php')) {
+        require_once __DIR__ . '/../models/JobdeskModel.php';
+    }
     if (class_exists('PresensiModel')) {
         $countPresensiWait = (new PresensiModel($pdo))->getAntreanCount($currentRole, $sidebarUserId);
     }
@@ -64,10 +70,11 @@ if (isset($pdo) && in_array($currentRole, ['koordinator', 'admin', 'super_admin'
         </li>
         <?php endif; ?>
 
-        <?php if (!empty($activeProker) && $currentRole === 'koordinator'): ?>
+        <?php if ($currentRole === 'koordinator' && (!empty($activeProker) || in_array($activeMenu, ['validasi', 'validasi_jobdesk'], true))): ?>
         <li style="margin-top: 14px;">
             <div class="sidebar-section-label">KELOLA (KOORDINATOR)</div>
         </li>
+        <?php if (!empty($activeProker)): ?>
         <li>
             <a href="<?php echo e($basePath); ?>presensi/kelola.php?proker_id=<?php echo (int) $activeProker['id_proker']; ?>" class="sidebar-link <?php echo $activeMenu === 'kelola_presensi' ? 'active' : ''; ?>">
                 <span class="sidebar-link-left">
@@ -76,8 +83,9 @@ if (isset($pdo) && in_array($currentRole, ['koordinator', 'admin', 'super_admin'
                 </span>
             </a>
         </li>
+        <?php endif; ?>
         <li>
-            <a href="<?php echo e($basePath); ?>presensi/validasi.php?proker_id=<?php echo (int) $activeProker['id_proker']; ?>" class="sidebar-link <?php echo $activeMenu === 'validasi' ? 'active' : ''; ?>">
+            <a href="<?php echo e($basePath); ?>presensi/validasi.php" class="sidebar-link <?php echo $activeMenu === 'validasi' ? 'active' : ''; ?>">
                 <span class="sidebar-link-left">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
                     <span>Validasi Presensi</span>
@@ -88,7 +96,7 @@ if (isset($pdo) && in_array($currentRole, ['koordinator', 'admin', 'super_admin'
             </a>
         </li>
         <li>
-            <a href="<?php echo e($basePath); ?>jobdesk/validasi.php?proker_id=<?php echo (int) $activeProker['id_proker']; ?>" class="sidebar-link <?php echo $activeMenu === 'validasi_jobdesk' ? 'active' : ''; ?>">
+            <a href="<?php echo e($basePath); ?>jobdesk/validasi.php" class="sidebar-link <?php echo $activeMenu === 'validasi_jobdesk' ? 'active' : ''; ?>">
                 <span class="sidebar-link-left">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="11" width="13" height="13" rx="2"/><path d="M5 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/><polyline points="9 7 9 3 15 3 15 7"/></svg>
                     <span>Validasi Jobdesk</span>

@@ -19,11 +19,19 @@ $idJobdesk     = (int) ($_POST['id_jobdesk'] ?? 0);
 $keputusan     = $_POST['keputusan'] ?? '';
 $catatan       = trim($_POST['catatan_validasi'] ?? '') ?: null;
 $idProker      = (int) ($_POST['proker_id'] ?? 0);
+$idDivFilter   = (int) ($_POST['div'] ?? 0);
 $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
 $sessionRole   = $_SESSION['role'] ?? 'anggota';
 $isAdmin       = isAdminRole($sessionRole);
 
-$backUrl = 'validasi.php' . ($idProker > 0 ? '?proker_id=' . $idProker : '');
+$queryParts = [];
+if ($idProker > 0) {
+    $queryParts[] = 'proker_id=' . $idProker;
+}
+if ($idDivFilter > 0) {
+    $queryParts[] = 'div=' . $idDivFilter;
+}
+$backUrl = 'validasi.php' . (!empty($queryParts) ? '?' . implode('&', $queryParts) : '');
 
 function kembaliValidasi(string $type, string $pesan, string $url): void
 {

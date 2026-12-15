@@ -49,10 +49,18 @@ if (!empty($activeProker) && isset($pdo) && !empty($_SESSION['user_id'])) {
     }
 } else {
     $userGlobalRole = $_SESSION['role'] ?? 'anggota';
-    $currentRole    = in_array($userGlobalRole, ['admin', 'super_admin'], true) ? $userGlobalRole : 'anggota';
-    $activeRole     = $currentRole;
-    $badgeRole      = $currentRole;
-    $divisiLabel    = '';
+    $isOnValidasi   = in_array($activeMenu ?? '', ['validasi', 'validasi_jobdesk'], true);
+    if (in_array($userGlobalRole, ['admin', 'super_admin'], true)) {
+        $currentRole = $userGlobalRole;
+    } elseif ($isOnValidasi) {
+        // Halaman validasi sudah memverifikasi bahwa user menjabat Koordinator di >= 1 proker aktif
+        $currentRole = 'koordinator';
+    } else {
+        $currentRole = 'anggota';
+    }
+    $activeRole  = $currentRole;
+    $badgeRole   = $currentRole;
+    $divisiLabel = '';
     unset($_SESSION['active_proker_id'], $_SESSION['active_role']);
 }
 ?>
@@ -81,9 +89,11 @@ if (!empty($activeProker) && isset($pdo) && !empty($_SESSION['user_id'])) {
                     </svg>
                 </button>
                 <?php if (!empty($activeProker)): ?>
-                    <div class="form-select topbar-proker-tag" title="<?php echo e($activeProker['nama_proker']); ?>">
-                        Proker: <?php echo e($activeProker['nama_proker']); ?>
-                    </div>
+                    <a href="<?php echo e($basePath); ?>proker/detail.php?id=<?php echo (int) $activeProker['id_proker']; ?>"
+                       class="topbar-proker-tag"
+                       title="<?php echo e($activeProker['nama_proker']); ?>">
+                        <span class="topbar-proker-name"><?php echo e($activeProker['nama_proker']); ?></span>
+                    </a>
                 <?php else: ?>
                     <span class="topbar-title"><?php echo e($pageTitle); ?></span>
                 <?php endif; ?>

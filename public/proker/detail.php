@@ -93,22 +93,22 @@ include __DIR__ . '/../../includes/header.php';
 </div>
 
 <div class="oes-tabs" id="proker-tabs" style="margin-bottom: 20px;">
-    <a href="detail.php?id=<?php echo $idProker; ?>&tab=kegiatan#proker-tabs"
+    <a href="detail.php?id=<?php echo $idProker; ?>&tab=kegiatan"
        class="oes-tab <?php echo $activeTab === 'kegiatan' ? 'active' : ''; ?>">
         Kegiatan &amp; Bobot Poin (<?php echo count($daftarKegiatan); ?>)
     </a>
-    <a href="detail.php?id=<?php echo $idProker; ?>&tab=panitia#proker-tabs"
+    <a href="detail.php?id=<?php echo $idProker; ?>&tab=panitia"
        class="oes-tab <?php echo $activeTab === 'panitia' ? 'active' : ''; ?>">
         Kepanitiaan &amp; Divisi (<?php echo count($daftarPanitia); ?>)
     </a>
-    <a href="detail.php?id=<?php echo $idProker; ?>&tab=jobdesk#proker-tabs"
+    <a href="detail.php?id=<?php echo $idProker; ?>&tab=jobdesk"
        class="oes-tab <?php echo $activeTab === 'jobdesk' ? 'active' : ''; ?>">
         Jobdesk (<?php echo $totalJobdesk; ?>)
     </a>
 </div>
 
 <?php if ($activeTab === 'kegiatan'): ?>
-    <div class="oes-card" style="padding: 0; overflow: hidden; margin-bottom: 24px;">
+    <div class="oes-card oes-tab-panel" style="padding: 0; overflow: hidden; margin-bottom: 24px;">
         <div class="oes-card-actions" style="padding: 16px 20px; border-bottom: 1px solid var(--oes-neutral-200);">
             <div>
                 <h2 class="section-title">Daftar Kegiatan Proker</h2>
@@ -231,10 +231,10 @@ include __DIR__ . '/../../includes/header.php';
 <?php elseif ($activeTab === 'jobdesk'): ?>
     <?php
     $urlJob = function (int $div, string $filter) use ($idProker) {
-        return 'detail.php?id=' . $idProker . '&tab=jobdesk' . ($div > 0 ? '&div=' . $div : '') . ($filter === 'saya' ? '&filter=saya' : '') . '#proker-tabs';
+        return 'detail.php?id=' . $idProker . '&tab=jobdesk' . ($div > 0 ? '&div=' . $div : '') . ($filter === 'saya' ? '&filter=saya' : '');
     };
     ?>
-    <div class="oes-card" style="padding: 0; overflow: hidden; margin-bottom: 24px;">
+    <div class="oes-card oes-tab-panel" style="padding: 0; overflow: hidden; margin-bottom: 24px;">
         <div class="jd-card-head">
             <div>
                 <h2 class="section-title">Jobdesk Proker</h2>
@@ -1371,6 +1371,10 @@ function filterPanitiaByDivisi(divId, btnEl) {
     if (btnEl) {
         btnEl.classList.remove('btn-outline');
         btnEl.classList.add('btn-dark');
+        const filterWrap = document.getElementById('panitia-divisi-filter');
+        if (filterWrap && filterWrap.scrollWidth > filterWrap.clientWidth) {
+            btnEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
     }
 
     let visibleCount = 0;
@@ -1504,22 +1508,16 @@ function cekSubmitPanitia(form) {
     return true;
 }
 
-(function initJobdeskDivisiPillsScroll() {
-    const pills = document.querySelector('.jd-pills');
-    if (!pills) return;
-
-    const activePill = pills.querySelector('.btn-dark');
-    if (activePill && pills.scrollWidth > pills.clientWidth) {
-        activePill.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
-    }
-
-    pills.addEventListener('wheel', function (e) {
-        if (pills.scrollWidth <= pills.clientWidth) return;
-        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-            e.preventDefault();
-            pills.scrollLeft += e.deltaY;
-        }
-    }, { passive: false });
+(function initHorizontalPillWheelScroll() {
+    document.querySelectorAll('.jd-pills, .panitia-divisi-filter').forEach(function (pills) {
+        pills.addEventListener('wheel', function (e) {
+            if (pills.scrollWidth <= pills.clientWidth) return;
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.preventDefault();
+                pills.scrollLeft += e.deltaY;
+            }
+        }, { passive: false });
+    });
 })();
 </script>
 

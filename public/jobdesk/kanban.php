@@ -375,9 +375,10 @@ include __DIR__ . '/../../includes/header.php';
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Lampiran Foto / File <span class="text-xs font-normal text-oes-neutral-500">(Bisa pilih lebih dari 1 file, maks 5 MB/file)</span></label>
+                    <label class="form-label">Lampiran Foto / File <span class="text-xs font-normal text-oes-neutral-500">(Bisa pilih lebih dari 1 file, maks 10 MB/file)</span></label>
                     <input type="file" name="files[]" id="kd-prog-files" class="form-control w-full kanban-file-input" multiple
-                           accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt">
+                           accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.zip,.rar,.txt">
+                    <p class="text-xs text-oes-neutral-500 mt-1" id="kd-files-saved-hint" style="display:none;"></p>
                     <p class="text-xs text-oes-danger-text mt-1" id="err-kd-files" style="display:none;"></p>
                 </div>
 
@@ -490,7 +491,129 @@ function tampilErrorField(field, pesan) {
     }
 }
 
+let isBufferingFiles = false;
+let isSwappingBufferedFiles = false;
+
+function kompresFotoKeWebp(file, maxDim, quality) {
+    return new Promise(function (resolve) {
+        const mime = (file.type || '').toLowerCase();
+        const ext  = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
+        const isConvertible =
+            ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(mime) ||
+            ['jpg', 'jpeg', 'jfif', 'png', 'webp'].includes(ext);
+
+        if (!isConvertible || typeof HTMLCanvasElement === 'undefined') {
+            resolve(null);
+            return;
+        }
+
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = function () {
+            try {
+                let w = img.naturalWidth || img.width;
+                let h = img.naturalHeight || img.height;
+                if (!w || !h) {
+                    URL.revokeObjectURL(url);
+                    resolve(null);
+                    return;
+                }
+                if (w > maxDim || h > maxDim) {
+                    const ratio = Math.min(maxDim / w, maxDim / h);
+                    w = Math.max(1, Math.round(w * ratio));
+                    h = Math.max(1, Math.round(h * ratio));
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width  = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                canvas.toBlob(function (blob) {
+                    URL.revokeObjectURL(url);
+                    if (!blob || blob.type !== 'image/webp') {
+                        resolve(null);
+                        return;
+                    }
+                    const baseName = file.name.replace(/\.[^.]+$/, '') || 'lampiran';
+                    resolve(new File([blob], baseName + '.webp', {
+                        type: 'image/webp',
+                        lastModified: Date.now()
+                    }));
+                }, 'image/webp', quality);
+            } catch (e) {
+                URL.revokeObjectURL(url);
+                resolve(null);
+            }
+        };
+        img.onerror = function () {
+            URL.revokeObjectURL(url);
+            resolve(null);
+        };
+        img.src = url;
+    });
+}
+
+(function initKanbanFileBuffering() {
+    const filesEl = document.getElementById('kd-prog-files');
+    if (!filesEl || typeof DataTransfer === 'undefined') return;
+
+    filesEl.addEventListener('change', async function () {
+        if (isSwappingBufferedFiles) return;
+        const rawList = filesEl.files ? Array.from(filesEl.files) : [];
+        if (rawList.length === 0) return;
+
+        const errFilesEl = document.getElementById('err-kd-files');
+        if (errFilesEl) {
+            errFilesEl.style.display = 'none';
+            errFilesEl.textContent = '';
+        }
+        filesEl.style.borderColor = '';
+
+        isBufferingFiles = true;
+        const submitBtns = document.querySelectorAll('#kd-progress-form button[type="submit"]');
+        submitBtns.forEach(function (btn) { btn.disabled = true; });
+
+        try {
+            const dt = new DataTransfer();
+            for (const f of rawList) {
+                if (f.size > 10 * 1024 * 1024) {
+                    dt.items.add(f);
+                    continue;
+                }
+                // Salin ke RAM terlebih dahulu agar aman dari ERR_UPLOAD_FILE_CHANGED di Android
+                const buf = await f.arrayBuffer();
+                const inMemFile = new File([buf], f.name, {
+                    type: f.type || 'application/octet-stream',
+                    lastModified: Date.now()
+                });
+                // Jika foto statis, konversi ke WebP ringan sebelum upload
+                const webpFile = await kompresFotoKeWebp(inMemFile, 1600, 0.82);
+                dt.items.add(webpFile || inMemFile);
+            }
+            isSwappingBufferedFiles = true;
+            filesEl.files = dt.files;
+            isSwappingBufferedFiles = false;
+        } catch (err) {
+            isSwappingBufferedFiles = false;
+            filesEl.value = '';
+            tampilErrorField(
+                'files',
+                'File tidak dapat dibaca langsung dari WhatsApp/Google Drive. Simpan atau unduh file ke penyimpanan lokal HP terlebih dahulu lalu pilih ulang.'
+            );
+        } finally {
+            isBufferingFiles = false;
+            submitBtns.forEach(function (btn) { btn.disabled = false; });
+        }
+    });
+})();
+
 function validasiFormProgress(e) {
+    if (isBufferingFiles) {
+        e.preventDefault();
+        tampilErrorField('files', 'Sedang menyiapkan file lampiran, mohon tunggu sebentar lalu klik kirim kembali.');
+        return false;
+    }
+
     resetErrorFormProgress();
     const action = (e.submitter && e.submitter.value) ? e.submitter.value : 'update_progress';
 
@@ -528,17 +651,38 @@ function validasiFormProgress(e) {
         adaLinkValid = true;
     }
 
-    const allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'txt'];
+    const allowedExt   = ['jpg', 'jpeg', 'jfif', 'png', 'webp', 'gif', 'heic', 'heif', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'zip', 'rar', 'txt'];
+    const blockedExt   = ['php', 'phtml', 'phar', 'exe', 'bat', 'cmd', 'sh', 'js', 'mjs', 'html', 'htm', 'svg'];
+    const allowedMimes = [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'text/plain', 'text/csv', 'application/csv',
+        'application/zip', 'application/x-zip-compressed',
+        'application/x-rar-compressed', 'application/vnd.rar',
+        'application/octet-stream'
+    ];
     const selectedFiles = filesEl.files ? Array.from(filesEl.files) : [];
     for (const f of selectedFiles) {
-        const ext = f.name.split('.').pop().toLowerCase();
-        if (!allowedExt.includes(ext)) {
-            tampilErrorField('files', 'Format file "' + f.name + '" tidak didukung.');
+        const hasDot = f.name.includes('.');
+        const ext    = hasDot ? f.name.split('.').pop().toLowerCase() : '';
+        const mime   = (f.type || '').toLowerCase();
+        const isAllowedImageMime = mime.startsWith('image/') && mime !== 'image/svg+xml';
+        const isAllowedMime      = isAllowedImageMime || allowedMimes.includes(mime) || mime === '';
+        const isBlocked          = ext !== '' && blockedExt.includes(ext);
+        const isValid            = !isBlocked && (allowedExt.includes(ext) || ((!hasDot || ext.length > 5) && isAllowedMime) || isAllowedImageMime || allowedMimes.includes(mime));
+
+        if (!isValid) {
+            tampilErrorField('files', 'Format file "' + f.name + '" tidak didukung. Gunakan gambar, PDF, Office, ZIP/RAR, CSV, atau TXT.');
             adaError = true;
             break;
         }
-        if (f.size > 5 * 1024 * 1024) {
-            tampilErrorField('files', 'Ukuran file "' + f.name + '" melebihi 5 MB.');
+        if (f.size > 10 * 1024 * 1024) {
+            tampilErrorField('files', 'Ukuran file "' + f.name + '" melebihi 10 MB.');
             adaError = true;
             break;
         }
@@ -587,21 +731,24 @@ function renderRiwayatHtml(logs) {
             filesHtml = '<div class="mt-2 flex flex-wrap gap-2">' + l.files.map(function (f) {
                 if (f.is_image) {
                     return '<a href="' + escapeHtml(f.url) + '" target="_blank" class="block border border-oes-neutral-200 rounded-lg overflow-hidden" title="' + escapeHtml(f.nama_asli) + '">' +
-                        '<img src="' + escapeHtml(f.url) + '" alt="' + escapeHtml(f.nama_asli) + '" style="width:72px;height:56px;object-fit:cover;display:block;">' +
+                        '<img src="' + escapeHtml(f.url) + '" alt="' + escapeHtml(f.nama_asli) + '" loading="lazy" decoding="async" style="width:72px;height:56px;object-fit:cover;display:block;">' +
                         '</a>';
                 }
                 return '<a href="' + escapeHtml(f.url) + '" target="_blank" class="btn btn-outline btn-sm max-w-full truncate" style="font-size:11px;padding:4px 8px;">📎 ' + escapeHtml(f.nama_asli) + '</a>';
             }).join('') + '</div>';
         }
 
+        const badgesRow = (persenBadge || reviewBadge)
+            ? '<div class="flex flex-wrap items-center gap-1.5 mt-1.5">' + persenBadge + reviewBadge + '</div>'
+            : '';
+
         return '<div class="border border-oes-neutral-200 rounded-xl p-3 bg-white">' +
-            '<div class="flex flex-wrap items-center justify-between gap-2 mb-1">' +
+            '<div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">' +
                 '<div class="text-xs font-semibold text-oes-neutral-800">' + escapeHtml(l.nama_user) + '</div>' +
-                '<div class="flex flex-wrap items-center gap-1.5">' + persenBadge + reviewBadge +
-                    '<span class="text-[11px] text-oes-neutral-400">' + escapeHtml(l.waktu) + '</span>' +
-                '</div>' +
+                '<span class="text-[11px] text-oes-neutral-400 whitespace-nowrap">' + escapeHtml(l.waktu) + '</span>' +
             '</div>' +
-            '<div class="text-xs text-oes-neutral-700 leading-relaxed kanban-text-wrap" style="white-space:pre-wrap;">' + escapeHtml(l.catatan) + '</div>' +
+            badgesRow +
+            '<div class="text-xs text-oes-neutral-700 leading-relaxed kanban-text-wrap mt-2" style="white-space:pre-wrap;">' + escapeHtml(l.catatan) + '</div>' +
             linksHtml + filesHtml +
         '</div>';
     }).join('');
@@ -655,11 +802,54 @@ function bukaDetailJobdesk(data, formError = null) {
         catatanWrap.style.display = 'none';
     }
 
+    function isiDaftarLinkProgress(listLinks) {
+        const c = document.getElementById('kd-links-container');
+        c.innerHTML = '<input type="url" name="links[]" class="form-control w-full" placeholder="https://drive.google.com/... atau link Canva/Figma">';
+        const validLinks = (listLinks || []).map(function (v) { return String(v || '').trim(); }).filter(function (v) { return v !== ''; });
+        if (validLinks.length > 0) {
+            c.querySelector('input').value = validLinks[0];
+            for (let i = 1; i < validLinks.length; i++) {
+                tambahBarisLink(validLinks[i]);
+            }
+        }
+    }
+
     document.getElementById('kd-prog-catatan').value = '';
     document.getElementById('kd-prog-persen').value  = '';
     document.getElementById('kd-prog-files').value   = '';
-    document.getElementById('kd-links-container').innerHTML =
-        '<input type="url" name="links[]" class="form-control w-full" placeholder="https://drive.google.com/... atau link Canva/Figma">';
+    isiDaftarLinkProgress([]);
+
+    const logsArr = Array.isArray(data.riwayat_progress) ? data.riwayat_progress : [];
+    const savedFilesCount = logsArr.reduce(function (acc, item) {
+        return acc + (Array.isArray(item.files) ? item.files.length : 0);
+    }, 0);
+    const savedHintEl = document.getElementById('kd-files-saved-hint');
+    if (savedHintEl) {
+        if (savedFilesCount > 0) {
+            savedHintEl.textContent = 'Sudah ada ' + savedFilesCount + ' lampiran file tersimpan di riwayat (unggah lagi hanya jika ingin menambah file baru).';
+            savedHintEl.style.display = 'block';
+        } else {
+            savedHintEl.textContent = '';
+            savedHintEl.style.display = 'none';
+        }
+    }
+
+    // Auto-prefill dari progress terakhir agar tidak perlu mengetik ulang dari awal
+    if (logsArr.length > 0) {
+        const lastLog = logsArr[0];
+        if (lastLog.catatan) {
+            document.getElementById('kd-prog-catatan').value = lastLog.catatan;
+        }
+        if (lastLog.persentase !== null && lastLog.persentase !== undefined) {
+            document.getElementById('kd-prog-persen').value = String(lastLog.persentase);
+        }
+        const lastLinks = (Array.isArray(lastLog.links) && lastLog.links.length > 0)
+            ? lastLog.links
+            : (logsArr.find(function (l) { return Array.isArray(l.links) && l.links.length > 0; })?.links || []);
+        if (lastLinks.length > 0) {
+            isiDaftarLinkProgress(lastLinks);
+        }
+    }
 
     const lockedWrap = document.getElementById('kd-locked-wrap');
     const isLocked = Boolean(data.is_locked);
@@ -679,15 +869,7 @@ function bukaDetailJobdesk(data, formError = null) {
     if (formError && formError.old) {
         document.getElementById('kd-prog-catatan').value = formError.old.catatan || '';
         document.getElementById('kd-prog-persen').value  = formError.old.persentase || '';
-        const oldLinks = (formError.old.links || []).filter(function (v) { return v.trim() !== ''; });
-        if (oldLinks.length > 0) {
-            const c = document.getElementById('kd-links-container');
-            c.innerHTML = '<input type="url" name="links[]" class="form-control w-full" placeholder="https://drive.google.com/... atau link Canva/Figma">';
-            c.querySelector('input').value = oldLinks[0];
-            for (let i = 1; i < oldLinks.length; i++) {
-                tambahBarisLink(oldLinks[i]);
-            }
-        }
+        isiDaftarLinkProgress(formError.old.links || []);
         tampilErrorField(formError.field, formError.pesan);
     }
 

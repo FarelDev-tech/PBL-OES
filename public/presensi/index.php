@@ -312,8 +312,14 @@ function jepretFotoSelfie() {
     const preview = document.getElementById('preview-selfie');
     const inputBase64 = document.getElementById('input-foto-base64');
 
-    const w = video.videoWidth || 640;
-    const h = video.videoHeight || 480;
+    let w = video.videoWidth || 640;
+    let h = video.videoHeight || 480;
+    const maxDim = 960;
+    if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.max(1, Math.round(w * ratio));
+        h = Math.max(1, Math.round(h * ratio));
+    }
     canvas.width = w;
     canvas.height = h;
 
@@ -322,7 +328,10 @@ function jepretFotoSelfie() {
     ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, w, h);
 
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+    let dataUrl = canvas.toDataURL('image/webp', 0.82);
+    if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
+        dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+    }
     inputBase64.value = dataUrl;
     preview.src = dataUrl;
 

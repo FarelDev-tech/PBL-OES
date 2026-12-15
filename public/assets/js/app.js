@@ -5,6 +5,7 @@ function bukaPopup(popupId) {
         el.style.display = 'flex';
         el.classList.add('show');
         syncCustomSelects(el);
+        syncCustomDatePickers(el);
     }
 }
 
@@ -383,22 +384,399 @@ function lockFormSubmit(form, loadingText) {
 }
 
 function initActiveTabScroll() {
-    const containers = document.querySelectorAll('.oes-tabs, .jd-pills');
-    containers.forEach(function (container) {
-        if (container.scrollWidth <= container.clientWidth) return;
+    const STORAGE_KEY = 'oes_tab_scroll_state';
+    const tabsEl  = document.querySelector('.oes-tabs');
+    const pillsEl = document.querySelector('.jd-pills');
+
+    // Simpan posisi scroll tepat sebelum klik tab / pill agar tidak loncat
+    document.querySelectorAll('.oes-tabs a.oes-tab, .jd-pills a.btn').forEach(function (link) {
+        link.addEventListener('click', function () {
+            try {
+                sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    path: window.location.pathname,
+                    y: window.scrollY,
+                    tabLeft: tabsEl ? tabsEl.scrollLeft : 0,
+                    pillLeft: pillsEl ? pillsEl.scrollLeft : 0,
+                    ts: Date.now()
+                }));
+            } catch (e) {}
+        });
+    });
+
+    let saved = null;
+    try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            sessionStorage.removeItem(STORAGE_KEY);
+            if (parsed && parsed.path === window.location.pathname && (Date.now() - parsed.ts) < 5000) {
+                saved = parsed;
+            }
+        }
+    } catch (e) {}
+
+    if (saved && typeof saved.y === 'number') {
+        window.scrollTo(0, saved.y);
+    }
+
+    function glideContainerToActive(container, prevLeft) {
+        if (!container || container.scrollWidth <= container.clientWidth) return;
         const activeItem = container.querySelector('.oes-tab.active, .btn-dark');
         if (!activeItem) return;
 
-        const targetLeft = activeItem.offsetLeft - (container.clientWidth - activeItem.offsetWidth) / 2;
-        container.scrollLeft = Math.max(0, targetLeft);
+        const targetLeft = Math.max(
+            0,
+            activeItem.offsetLeft - (container.clientWidth - activeItem.offsetWidth) / 2
+        );
+
+        if (typeof prevLeft === 'number') {
+            container.scrollLeft = prevLeft;
+            requestAnimationFrame(function () {
+                container.scrollTo({ left: targetLeft, behavior: 'smooth' });
+            });
+        } else {
+            container.scrollLeft = targetLeft;
+        }
+    }
+
+    glideContainerToActive(tabsEl, saved ? saved.tabLeft : null);
+    glideContainerToActive(pillsEl, saved ? saved.pillLeft : null);
+}
+
+// Custom Date Picker OES (kunci & disable penuh tanggal < min dan > max di Android, iOS, & Desktop)
+const OES_MONTHS_ID = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
+const OES_MONTHS_SHORT_ID = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'
+];
+
+function formatYmdIndo(ymd) {
+    if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return '';
+    const parts = ymd.split('-');
+    const y = parts[0];
+    const m = parseInt(parts[1], 10) - 1;
+    const d = parseInt(parts[2], 10);
+    return d + ' ' + (OES_MONTHS_SHORT_ID[m] || parts[1]) + ' ' + y;
+}
+
+function getTodayYmdOes() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + d;
+}
+
+function syncCustomDatePickers(scope) {
+    const root = scope || document;
+    root.querySelectorAll('.oes-date-wrap').forEach(function (wrap) {
+        const input = wrap.querySelector('input[type="date"]');
+        const trigger = wrap.querySelector('.oes-date-trigger');
+        const label = wrap.querySelector('.oes-date-trigger-label');
+        if (!input || !trigger || !label) return;
+
+        const formatted = formatYmdIndo(input.value);
+        label.textContent = formatted || 'Pilih tanggal...';
+        trigger.classList.toggle('is-placeholder', !formatted);
+        trigger.disabled = !!input.disabled;
+    });
+}
+
+function initCustomDatePickers() {
+    const dateInputs = document.querySelectorAll('input[type="date"].form-control');
+    if (!dateInputs.length) return;
+
+    let overlay = document.getElementById('oes-date-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'oes-date-overlay';
+        overlay.className = 'oes-date-overlay';
+        overlay.hidden = true;
+        overlay.innerHTML =
+            '<div class="oes-date-panel" role="dialog" aria-modal="true" aria-label="Pilih Tanggal">' +
+                '<div class="oes-date-head">' +
+                    '<button type="button" class="oes-date-nav" id="oes-date-prev" aria-label="Bulan sebelumnya">&lsaquo;</button>' +
+                    '<div class="oes-date-month-title" id="oes-date-title"></div>' +
+                    '<button type="button" class="oes-date-nav" id="oes-date-next" aria-label="Bulan berikutnya">&rsaquo;</button>' +
+                '</div>' +
+                '<div class="oes-date-weekdays"><span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span></div>' +
+                '<div class="oes-date-grid" id="oes-date-grid"></div>' +
+                '<div class="oes-date-range-hint" id="oes-date-hint" hidden></div>' +
+                '<div class="oes-date-foot">' +
+                    '<button type="button" class="oes-date-foot-btn" id="oes-date-clear">Kosongkan</button>' +
+                    '<div class="oes-date-foot-right">' +
+                        '<button type="button" class="oes-date-foot-btn" id="oes-date-today">Hari Ini</button>' +
+                        '<button type="button" class="oes-date-foot-btn" id="oes-date-close">Tutup</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        document.body.appendChild(overlay);
+    }
+
+    const titleEl  = overlay.querySelector('#oes-date-title');
+    const gridEl   = overlay.querySelector('#oes-date-grid');
+    const hintEl   = overlay.querySelector('#oes-date-hint');
+    const prevBtn  = overlay.querySelector('#oes-date-prev');
+    const nextBtn  = overlay.querySelector('#oes-date-next');
+    const clearBtn = overlay.querySelector('#oes-date-clear');
+    const todayBtn = overlay.querySelector('#oes-date-today');
+    const closeBtn = overlay.querySelector('#oes-date-close');
+
+    let activeInput = null;
+    let viewYear = new Date().getFullYear();
+    let viewMonth = new Date().getMonth();
+
+    function closePicker() {
+        overlay.hidden = true;
+        activeInput = null;
+    }
+
+    function applyValue(ymd) {
+        if (!activeInput) return;
+        const target = activeInput;
+        target.value = ymd;
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+        closePicker();
+        setTimeout(function () {
+            syncCustomDatePickers(target.form || document);
+        }, 0);
+    }
+
+    function renderCalendar() {
+        if (!activeInput) return;
+        const minYmd   = (activeInput.min || '').slice(0, 10);
+        const maxYmd   = (activeInput.max || '').slice(0, 10);
+        const curYmd   = (activeInput.value || '').slice(0, 10);
+        const todayYmd = getTodayYmdOes();
+
+        titleEl.textContent = OES_MONTHS_ID[viewMonth] + ' ' + viewYear;
+
+        // Disable navigasi bulan jika seluruh bulan sebelumnya/berikutnya di luar batas
+        const prevMonthLast = new Date(viewYear, viewMonth, 0);
+        const prevLastYmd = prevMonthLast.getFullYear() + '-' +
+            String(prevMonthLast.getMonth() + 1).padStart(2, '0') + '-' +
+            String(prevMonthLast.getDate()).padStart(2, '0');
+        prevBtn.disabled = !!(minYmd && prevLastYmd < minYmd);
+
+        const nextMonthFirst = new Date(viewYear, viewMonth + 1, 1);
+        const nextFirstYmd = nextMonthFirst.getFullYear() + '-' +
+            String(nextMonthFirst.getMonth() + 1).padStart(2, '0') + '-01';
+        nextBtn.disabled = !!(maxYmd && nextFirstYmd > maxYmd);
+
+        // Info batas tanggal
+        if (minYmd && maxYmd) {
+            hintEl.textContent = 'Rentang aktif: ' + formatYmdIndo(minYmd) + ' – ' + formatYmdIndo(maxYmd);
+            hintEl.hidden = false;
+        } else if (minYmd) {
+            hintEl.textContent = 'Minimal tanggal: ' + formatYmdIndo(minYmd);
+            hintEl.hidden = false;
+        } else if (maxYmd) {
+            hintEl.textContent = 'Maksimal tanggal: ' + formatYmdIndo(maxYmd);
+            hintEl.hidden = false;
+        } else {
+            hintEl.hidden = true;
+        }
+
+        // Tombol Kosongkan & Hari Ini
+        clearBtn.hidden = !!activeInput.required;
+        const todayDisabled = (minYmd && todayYmd < minYmd) || (maxYmd && todayYmd > maxYmd);
+        todayBtn.disabled = !!todayDisabled;
+
+        // Render sel tanggal
+        gridEl.innerHTML = '';
+        const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+        for (let i = 0; i < firstDay; i++) {
+            const pad = document.createElement('span');
+            gridEl.appendChild(pad);
+        }
+
+        const ymPrefix = viewYear + '-' + String(viewMonth + 1).padStart(2, '0') + '-';
+        for (let day = 1; day <= daysInMonth; day++) {
+            const ymd = ymPrefix + String(day).padStart(2, '0');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'oes-date-cell';
+            btn.textContent = String(day);
+
+            const isOut = (minYmd && ymd < minYmd) || (maxYmd && ymd > maxYmd);
+            if (isOut) {
+                btn.disabled = true;
+            }
+            if (ymd === todayYmd) {
+                btn.classList.add('is-today');
+            }
+            if (ymd === curYmd) {
+                btn.classList.add('is-selected');
+            }
+
+            if (!isOut) {
+                btn.addEventListener('click', function () {
+                    applyValue(ymd);
+                });
+            }
+            gridEl.appendChild(btn);
+        }
+    }
+
+    function openPickerFor(input) {
+        if (input.disabled || input.readOnly) return;
+        activeInput = input;
+
+        const minYmd   = (input.min || '').slice(0, 10);
+        const maxYmd   = (input.max || '').slice(0, 10);
+        const curYmd   = (input.value || '').slice(0, 10);
+        const todayYmd = getTodayYmdOes();
+
+        let seed = curYmd;
+        if (!seed || !/^\d{4}-\d{2}-\d{2}$/.test(seed)) {
+            if ((!minYmd || todayYmd >= minYmd) && (!maxYmd || todayYmd <= maxYmd)) {
+                seed = todayYmd;
+            } else if (minYmd) {
+                seed = minYmd;
+            } else if (maxYmd) {
+                seed = maxYmd;
+            } else {
+                seed = todayYmd;
+            }
+        }
+        const parts = seed.split('-');
+        viewYear  = parseInt(parts[0], 10);
+        viewMonth = parseInt(parts[1], 10) - 1;
+
+        renderCalendar();
+        overlay.hidden = false;
+    }
+
+    prevBtn.addEventListener('click', function () {
+        if (prevBtn.disabled) return;
+        viewMonth--;
+        if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+        renderCalendar();
+    });
+
+    nextBtn.addEventListener('click', function () {
+        if (nextBtn.disabled) return;
+        viewMonth++;
+        if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+        renderCalendar();
+    });
+
+    clearBtn.addEventListener('click', function () {
+        applyValue('');
+    });
+
+    todayBtn.addEventListener('click', function () {
+        if (todayBtn.disabled) return;
+        applyValue(getTodayYmdOes());
+    });
+
+    closeBtn.addEventListener('click', closePicker);
+    overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) closePicker();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !overlay.hidden) closePicker();
+    });
+
+    dateInputs.forEach(function (input) {
+        if (input.dataset.oesDateInit === '1') return;
+        input.dataset.oesDateInit = '1';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'oes-date-wrap';
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+        input.classList.add('oes-date-native');
+        input.tabIndex = -1;
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'oes-date-trigger';
+        trigger.innerHTML =
+            '<span class="oes-date-trigger-label"></span>' +
+            '<span class="oes-date-trigger-icon" aria-hidden="true">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+                    '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>' +
+                    '<line x1="16" y1="2" x2="16" y2="6"></line>' +
+                    '<line x1="8" y1="2" x2="8" y2="6"></line>' +
+                    '<line x1="3" y1="10" x2="21" y2="10"></line>' +
+                '</svg>' +
+            '</span>';
+        wrap.appendChild(trigger);
+
+        trigger.addEventListener('click', function () {
+            openPickerFor(input);
+        });
+
+        input.addEventListener('change', function () {
+            syncCustomDatePickers(wrap.parentNode || document);
+        });
+    });
+
+    syncCustomDatePickers(document);
+}
+
+/**
+ * Clickable Cards global (.oes-card-clickable & .oes-row-clickable).
+ * Mendukung data-card-href (navigasi + Ctrl/Cmd+Click tab baru) dan
+ * data-card-trigger (klik tombol aksi di dalam kartu) tanpa mengganggu
+ * tombol/link internal maupun seleksi teks.
+ */
+function initClickableCards() {
+    const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, label, summary, [role="button"]';
+
+    function activateCard(card, openNewTab) {
+        const href = card.getAttribute('data-card-href');
+        if (href) {
+            if (openNewTab) {
+                window.open(href, '_blank', 'noopener');
+            } else {
+                window.location.href = href;
+            }
+            return;
+        }
+        const triggerSel = card.getAttribute('data-card-trigger');
+        if (triggerSel) {
+            const btn = card.querySelector(triggerSel);
+            if (btn && !btn.disabled) {
+                btn.click();
+            }
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        const card = e.target.closest('.oes-card-clickable, .oes-row-clickable');
+        if (!card) return;
+        if (e.target.closest(INTERACTIVE_SELECTOR)) return;
+
+        const selection = window.getSelection ? window.getSelection().toString().trim() : '';
+        if (selection.length > 0) return;
+
+        activateCard(card, e.ctrlKey || e.metaKey);
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const card = e.target.closest('.oes-card-clickable, .oes-row-clickable');
+        if (!card || e.target !== card) return;
+        e.preventDefault();
+        activateCard(card, e.ctrlKey || e.metaKey);
     });
 }
 
 document.addEventListener('DOMContentLoaded', function () {
     initSidebarToggle();
     initCustomSelects();
+    initCustomDatePickers();
     initCollapsibleDescriptions();
     initActiveTabScroll();
+    initClickableCards();
 
     window.addEventListener('pageshow', function () {
         document.querySelectorAll('form[data-submitting="1"]').forEach(unlockFormSubmit);

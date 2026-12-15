@@ -59,17 +59,18 @@ try {
             exit;
         }
 
-        if (!preg_match('/^data:image\/(jpeg|jpg|png);base64,/', $fotoBase64, $matches)) {
+        if (!preg_match('/^data:image\/(webp|jpeg|jpg|png);base64,/', $fotoBase64, $matches)) {
             setFlash('error', 'Format gambar selfie tidak valid.');
             header('Location: index.php?proker_id=' . $prokerId);
             exit;
         }
 
+        $srcFormat  = strtolower($matches[1]);
         $base64Data = substr($fotoBase64, strpos($fotoBase64, ',') + 1);
         $binaryData = base64_decode($base64Data, true);
 
-        if ($binaryData === false || strlen($binaryData) > 3 * 1024 * 1024) {
-            setFlash('error', 'Ukuran foto terlalu besar atau rusak (maksimal 3 MB).');
+        if ($binaryData === false || strlen($binaryData) > 5 * 1024 * 1024) {
+            setFlash('error', 'Ukuran foto terlalu besar atau rusak (maksimal 5 MB).');
             header('Location: index.php?proker_id=' . $prokerId);
             exit;
         }
@@ -79,10 +80,24 @@ try {
             mkdir($uploadDir, 0775, true);
         }
 
-        $namaFile = 'selfie_u' . $currentUserId . '_k' . $idKegiatan . '_' . time() . '.jpg';
+        $baseName = 'selfie_u' . $currentUserId . '_k' . $idKegiatan . '_' . time();
+        $namaFile = $baseName . '.webp';
         $fullPath = $uploadDir . $namaFile;
+        $savedOk  = false;
 
-        if (file_put_contents($fullPath, $binaryData) === false) {
+        if ($srcFormat === 'webp') {
+            $savedOk = (file_put_contents($fullPath, $binaryData) !== false);
+        } elseif (konversiBinaryKeWebp($binaryData, $fullPath, 960, 82)) {
+            $savedOk = true;
+        } else {
+            // Fallback aman jika ekstensi GD WebP tidak aktif di server
+            $fallbackExt = ($srcFormat === 'png') ? 'png' : 'jpg';
+            $namaFile    = $baseName . '.' . $fallbackExt;
+            $fullPath    = $uploadDir . $namaFile;
+            $savedOk     = (file_put_contents($fullPath, $binaryData) !== false);
+        }
+
+        if (!$savedOk) {
             setFlash('error', 'Gagal menyimpan foto selfie ke server.');
             header('Location: index.php?proker_id=' . $prokerId);
             exit;

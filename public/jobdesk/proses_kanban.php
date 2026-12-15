@@ -113,8 +113,34 @@ function prosesLampiranProgress(int $idJobdesk, int $userId, string $backUrl): a
     $links = array_values(array_unique($links));
 
     $files      = [];
-    $allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'txt'];
-    $maxSize    = 5 * 1024 * 1024;
+    $allowedExt = ['jpg', 'jpeg', 'jfif', 'png', 'webp', 'gif', 'heic', 'heif', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'zip', 'rar', 'txt'];
+    $blockedExt = ['php', 'phtml', 'phar', 'exe', 'bat', 'cmd', 'sh', 'js', 'mjs', 'html', 'htm', 'svg'];
+    $mimeToExt  = [
+        'image/jpeg'                                                                => 'jpg',
+        'image/jpg'                                                                 => 'jpg',
+        'image/pjpeg'                                                               => 'jpg',
+        'image/png'                                                                 => 'png',
+        'image/webp'                                                                => 'webp',
+        'image/gif'                                                                 => 'gif',
+        'image/heic'                                                                => 'heic',
+        'image/heif'                                                                => 'heif',
+        'application/pdf'                                                           => 'pdf',
+        'application/msword'                                                        => 'doc',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'   => 'docx',
+        'application/vnd.ms-excel'                                                  => 'xls',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'         => 'xlsx',
+        'application/vnd.ms-powerpoint'                                             => 'ppt',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx',
+        'text/csv'                                                                  => 'csv',
+        'application/csv'                                                           => 'csv',
+        'text/plain'                                                                => 'txt',
+        'application/zip'                                                           => 'zip',
+        'application/x-zip-compressed'                                              => 'zip',
+        'application/x-rar-compressed'                                              => 'rar',
+        'application/vnd.rar'                                                       => 'rar',
+    ];
+    $blockedMimes = ['text/x-php', 'application/x-php', 'application/x-httpd-php', 'text/html', 'application/x-executable', 'application/x-dosexec', 'image/svg+xml'];
+    $maxSize      = 10 * 1024 * 1024;
 
     if (!empty($_FILES['files']) && is_array($_FILES['files']['name'])) {
         $uploadDir = __DIR__ . '/../uploads/jobdesk/';
@@ -122,37 +148,80 @@ function prosesLampiranProgress(int $idJobdesk, int $userId, string $backUrl): a
             mkdir($uploadDir, 0775, true);
         }
 
+        $finfo = class_exists('finfo') ? new finfo(FILEINFO_MIME_TYPE) : null;
         $total = count($_FILES['files']['name']);
         for ($i = 0; $i < $total; $i++) {
             $err = $_FILES['files']['error'][$i] ?? UPLOAD_ERR_NO_FILE;
             if ($err === UPLOAD_ERR_NO_FILE) {
                 continue;
             }
+            if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+                kembaliErrorForm($idJobdesk, 'files', 'Ukuran file melebihi batas maksimal 10 MB.', $backUrl);
+            }
             if ($err !== UPLOAD_ERR_OK) {
                 kembaliErrorForm($idJobdesk, 'files', 'Gagal mengunggah salah satu file lampiran.', $backUrl);
             }
 
-            $namaAsli = basename((string) $_FILES['files']['name'][$i]);
-            $tmpName  = $_FILES['files']['tmp_name'][$i];
-            $size     = (int) ($_FILES['files']['size'][$i] ?? 0);
-            $ext      = strtolower(pathinfo($namaAsli, PATHINFO_EXTENSION));
+            $namaAsli    = basename((string) $_FILES['files']['name'][$i]);
+            $tmpName     = $_FILES['files']['tmp_name'][$i];
+            $size        = (int) ($_FILES['files']['size'][$i] ?? 0);
+            $browserMime = strtolower(trim((string) ($_FILES['files']['type'][$i] ?? '')));
+            $rawExt      = strtolower(pathinfo($namaAsli, PATHINFO_EXTENSION));
+            $realMime    = ($finfo && is_file($tmpName)) ? strtolower((string) $finfo->file($tmpName)) : '';
 
-            if (!in_array($ext, $allowedExt, true)) {
-                kembaliErrorForm($idJobdesk, 'files', "Format file \"$namaAsli\" tidak didukung. Gunakan gambar, PDF, Office, ZIP, atau TXT.", $backUrl);
+            // Blokir tegas ekstensi/MIME skrip berbahaya
+            if (in_array($rawExt, $blockedExt, true) || in_array($realMime, $blockedMimes, true)) {
+                kembaliErrorForm($idJobdesk, 'files', "Format file \"$namaAsli\" tidak diperbolehkan demi keamanan.", $backUrl);
+            }
+
+            // Tentukan ekstensi akhir: dari nama file, atau deteksi isi binary (finfo) / MIME browser (kasus file Android tanpa ekstensi)
+            $ext = '';
+            if (in_array($rawExt, $allowedExt, true)) {
+                $ext = $rawExt;
+            } elseif ($realMime === 'application/zip' && isset($mimeToExt[$browserMime])) {
+                $ext = $mimeToExt[$browserMime];
+            } elseif ($realMime !== '' && isset($mimeToExt[$realMime])) {
+                $ext = $mimeToExt[$realMime];
+            } elseif ($browserMime !== '' && isset($mimeToExt[$browserMime])) {
+                $ext = $mimeToExt[$browserMime];
+            }
+
+            if ($ext === '' || !in_array($ext, $allowedExt, true)) {
+                kembaliErrorForm($idJobdesk, 'files', "Format file \"$namaAsli\" tidak didukung. Gunakan gambar, PDF, Office, ZIP/RAR, CSV, atau TXT.", $backUrl);
             }
             if ($size <= 0 || $size > $maxSize) {
-                kembaliErrorForm($idJobdesk, 'files', "Ukuran file \"$namaAsli\" maksimal 5 MB.", $backUrl);
+                kembaliErrorForm($idJobdesk, 'files', "Ukuran file \"$namaAsli\" maksimal 10 MB.", $backUrl);
             }
 
-            $namaSimpan = 'jd' . $idJobdesk . '_u' . $userId . '_' . time() . '_' . $i . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-            if (!move_uploaded_file($tmpName, $uploadDir . $namaSimpan)) {
+            // Tambahkan ekstensi ke label nama asli jika file dari HP belum punya ekstensi
+            $namaTampil = ($rawExt === '' || !in_array($rawExt, $allowedExt, true))
+                ? ($namaAsli . '.' . $ext)
+                : $namaAsli;
+
+            $isStaticImage = in_array($ext, ['jpg', 'jpeg', 'jfif', 'png', 'webp'], true);
+            $baseSavedName = 'jd' . $idJobdesk . '_u' . $userId . '_' . time() . '_' . $i . '_' . bin2hex(random_bytes(3));
+            $namaSimpan    = $baseSavedName . '.' . $ext;
+            $savedOk       = false;
+
+            // Konversi foto statis ke WebP ringan (maks 1600px, kualitas 82) agar rendering cepat
+            if ($isStaticImage) {
+                $namaSimpanWebp = $baseSavedName . '.webp';
+                if (konversiGambarKeWebp($tmpName, $uploadDir . $namaSimpanWebp, 1600, 82)) {
+                    $namaSimpan = $namaSimpanWebp;
+                    $ext        = 'webp';
+                    $namaTampil = (pathinfo($namaTampil, PATHINFO_FILENAME) ?: 'lampiran') . '.webp';
+                    $savedOk    = true;
+                }
+            }
+
+            if (!$savedOk && !move_uploaded_file($tmpName, $uploadDir . $namaSimpan)) {
                 kembaliErrorForm($idJobdesk, 'files', "Gagal menyimpan file \"$namaAsli\" ke server.", $backUrl);
             }
 
             $files[] = [
-                'nama_asli' => $namaAsli,
+                'nama_asli' => $namaTampil,
                 'file'      => $namaSimpan,
-                'is_image'  => in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true),
+                'is_image'  => in_array($ext, ['jpg', 'jpeg', 'jfif', 'png', 'webp', 'gif'], true),
             ];
         }
     }

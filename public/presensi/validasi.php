@@ -182,7 +182,11 @@ include __DIR__ . '/../../includes/header.php';
                 $jmlSetuju  = (int) ($pk['disetujui'] ?? 0);
                 $jmlTolak   = (int) ($pk['ditolak'] ?? 0);
                 ?>
-                <article class="val-proker-card">
+                <article class="val-proker-card oes-card-clickable"
+                         data-card-href="validasi.php?proker_id=<?php echo $idPk; ?>"
+                         tabindex="0"
+                         role="link"
+                         aria-label="Buka daftar sesi <?php echo e($pk['nama_proker']); ?>">
                     <div class="val-proker-card-head">
                         <div class="min-w-0 flex-1">
                             <h2 class="val-proker-title"><?php echo e($pk['nama_proker']); ?></h2>
@@ -237,7 +241,7 @@ include __DIR__ . '/../../includes/header.php';
 
 <?php elseif ($viewLevel === 2): ?>
     <!-- TAHAP 2: PILIH TANGGAL / SESI KEGIATAN -->
-    <div class="val-section-bar">
+    <div class="val-section-bar val-context-card">
         <div class="val-section-title-group">
             <div class="val-section-heading">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -337,7 +341,11 @@ include __DIR__ . '/../../includes/header.php';
                 }
                 $metaDetail[] = !empty($sesi['nama_divisi']) ? $sesi['nama_divisi'] : 'Semua Divisi';
                 ?>
-                <article class="val-sesi-card">
+                <article class="val-sesi-card oes-card-clickable"
+                         data-card-href="validasi.php?proker_id=<?php echo $selectedProkerId; ?>&kegiatan_id=<?php echo $idKeg; ?>"
+                         tabindex="0"
+                         role="link"
+                         aria-label="Buka daftar presensi <?php echo e($sesi['nama_kegiatan']); ?>">
                     <div class="val-sesi-left">
                         <div class="val-date-box <?php echo $tglRaw === '' ? 'is-tbd' : ''; ?>">
                             <span class="val-date-month"><?php echo e($blnLabel); ?></span>
@@ -415,7 +423,7 @@ include __DIR__ . '/../../includes/header.php';
     }
     ?>
 
-    <div class="val-section-bar">
+    <div class="val-section-bar val-context-card">
         <div class="val-section-title-group">
             <div class="val-section-heading">
                 <h2><?php echo e($activeKegiatan['nama_kegiatan']); ?></h2>
@@ -510,7 +518,11 @@ include __DIR__ . '/../../includes/header.php';
                 $namaPeserta = $item['nama_peserta'];
                 $isMenunggu  = $item['is_menunggu'];
                 ?>
-                <article class="val-card">
+                <article class="val-card oes-card-clickable"
+                         data-card-trigger=".val-card-action-btn"
+                         tabindex="0"
+                         role="button"
+                         aria-label="Periksa presensi <?php echo e($namaPeserta); ?>">
                     <div class="val-card-top">
                         <div class="val-card-heading">
                             <h3 class="val-card-title"><?php echo e($namaPeserta); ?></h3>

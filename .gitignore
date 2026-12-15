@@ -1,4 +1,7 @@
 config/database.php
+.env
 node_modules/
 public/uploads/presensi/*
 !public/uploads/presensi/.gitkeep
+public/uploads/jobdesk/*
+!public/uploads/jobdesk/.gitkeep

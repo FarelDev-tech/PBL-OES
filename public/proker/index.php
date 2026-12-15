@@ -103,7 +103,11 @@ include __DIR__ . '/../../includes/header.php';
                         $idPk = (int) $pk['id_proker'];
                         $infoKepanitiaan = $prokerUserMap[$idPk] ?? null;
                         ?>
-                        <div class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4 hover:bg-oes-canvas-50 transition-colors">
+                        <div class="oes-row-clickable px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4 hover:bg-oes-canvas-50 transition-colors"
+                             data-card-href="detail.php?id=<?php echo $idPk; ?>"
+                             tabindex="0"
+                             role="link"
+                             aria-label="Lihat histori <?php echo e($pk['nama_proker']); ?>">
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="text-sm font-semibold text-oes-neutral-900"><?php echo e($pk['nama_proker']); ?></span>
@@ -186,11 +190,15 @@ include __DIR__ . '/../../includes/header.php';
             $idPk = (int) $pk['id_proker'];
             $infoKepanitiaan = $prokerUserMap[$idPk] ?? null;
             ?>
-            <div class="bg-white border border-oes-neutral-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
+            <div class="oes-card-clickable bg-white border border-oes-neutral-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4"
+                 data-card-href="detail.php?id=<?php echo $idPk; ?>"
+                 tabindex="0"
+                 role="link"
+                 aria-label="Lihat detail <?php echo e($pk['nama_proker']); ?>">
                 <div>
                     <div class="flex flex-wrap items-start justify-between gap-2 sm:gap-3 mb-2">
                         <div>
-                            <div class="text-base font-bold text-oes-neutral-900 mb-0.5"><?php echo e($pk['nama_proker']); ?></div>
+                            <div class="oes-card-title text-base font-bold text-oes-neutral-900 mb-0.5 transition-colors"><?php echo e($pk['nama_proker']); ?></div>
                             <div class="text-xs text-oes-neutral-500">Periode <?php echo e($pk['periode'] ?? '2026/2027'); ?></div>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap justify-end">
