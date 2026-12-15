@@ -50,7 +50,7 @@ include __DIR__ . '/../../includes/header.php';
 <form method="get" action="" class="oes-filter-bar">
     <div class="relative w-full sm:flex-1 sm:min-w-[240px]">
         <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-oes-neutral-500 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" name="q" class="w-full pl-10 pr-4 py-2 text-[13px] bg-white border border-oes-neutral-300 rounded-md text-oes-neutral-900 placeholder:text-oes-neutral-400 focus:outline-none focus:border-oes-primary-700 transition-colors" placeholder="Cari nama, NIM, atau email..." value="<?php echo e($keyword); ?>">
+        <input type="text" name="q" id="input-cari-anggota" autocomplete="off" class="w-full pl-10 pr-4 py-2 text-[13px] bg-white border border-oes-neutral-300 rounded-md text-oes-neutral-900 placeholder:text-oes-neutral-400 focus:outline-none focus:border-oes-primary-700 transition-colors" placeholder="Cari nama, NIM, atau email..." value="<?php echo e($keyword); ?>">
     </div>
 
     <select name="role" class="form-select" onchange="this.form.submit()">
@@ -84,7 +84,7 @@ include __DIR__ . '/../../includes/header.php';
                     <th class="py-3.5 px-5">Aksi</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-oes-neutral-200 text-sm">
+            <tbody id="tbody-anggota" class="divide-y divide-oes-neutral-200 text-sm">
                 <?php if (empty($daftarAnggota)): ?>
                     <tr>
                         <td colspan="6" class="py-10 px-5 text-center text-oes-neutral-500">
@@ -96,8 +96,9 @@ include __DIR__ . '/../../includes/header.php';
                         <?php
                         $isNonaktif = ($u['status_akun'] === 'Nonaktif');
                         $isDiriSendiri = ((int) $u['id_user'] === $currentUserId);
+                        $searchKey = strtolower(($u['nama'] ?? '') . ' ' . ($u['nim'] ?? '') . ' ' . ($u['email'] ?? ''));
                         ?>
-                        <tr class="<?php echo $isNonaktif ? 'bg-oes-secondary-50 text-oes-neutral-500' : 'hover:bg-oes-canvas-50 text-oes-neutral-900'; ?> transition-colors">
+                        <tr data-search="<?php echo e($searchKey); ?>" class="<?php echo $isNonaktif ? 'bg-oes-secondary-50 text-oes-neutral-500' : 'hover:bg-oes-canvas-50 text-oes-neutral-900'; ?> transition-colors">
                             <td class="py-4 px-5">
                                 <div class="font-semibold text-oes-neutral-900">
                                     <?php echo e($u['nama']); ?>
@@ -148,6 +149,11 @@ include __DIR__ . '/../../includes/header.php';
                             </td>
                         </tr>
                     <?php endforeach; ?>
+                    <tr id="row-kosong-cari" style="display: none;">
+                        <td colspan="6" class="py-10 px-5 text-center text-oes-neutral-500">
+                            Tidak ada data anggota yang sesuai dengan filter pencarian.
+                        </td>
+                    </tr>
                 <?php endif; ?>
             </tbody>
         </table>
@@ -468,6 +474,23 @@ function konfirmasiHapusAkunEdit() {
         berbahaya: true
     });
 }
+
+(function () {
+    const inputCari = document.getElementById('input-cari-anggota');
+    const rows = Array.from(document.querySelectorAll('#tbody-anggota tr[data-search]'));
+    const rowKosong = document.getElementById('row-kosong-cari');
+    if (!inputCari || !rows.length) return;
+    inputCari.addEventListener('input', function () {
+        const q = this.value.trim().toLowerCase();
+        let tampil = 0;
+        rows.forEach(function (tr) {
+            const cocok = !q || (tr.dataset.search || '').includes(q);
+            tr.style.display = cocok ? '' : 'none';
+            if (cocok) tampil++;
+        });
+        if (rowKosong) rowKosong.style.display = tampil === 0 ? '' : 'none';
+    });
+})();
 </script>
 
 <?php include __DIR__ . '/../../includes/footer.php'; ?>
