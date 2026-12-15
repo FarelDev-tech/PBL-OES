@@ -64,18 +64,22 @@ function unggahKeSupabaseStorage(string $localFilePath, string $folder, string $
     $objectPath = $folder . '/' . rawurlencode($filename);
     $endpoint   = $baseUrl . '/storage/v1/object/' . rawurlencode($bucket) . '/' . $objectPath;
 
+    $headers = [
+        'apikey: ' . $apiKey,
+        'Content-Type: ' . $mime,
+        'x-upsert: true',
+    ];
+    if (strpos($apiKey, 'sb_secret_') !== 0 && strpos($apiKey, 'sb_publishable_') !== 0) {
+        $headers[] = 'Authorization: Bearer ' . $apiKey;
+    }
+
     $ch = curl_init($endpoint);
     curl_setopt_array($ch, [
         CURLOPT_POST           => true,
         CURLOPT_POSTFIELDS     => $binary,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT        => 25,
-        CURLOPT_HTTPHEADER     => [
-            'Authorization: Bearer ' . $apiKey,
-            'apikey: ' . $apiKey,
-            'Content-Type: ' . $mime,
-            'x-upsert: true',
-        ],
+        CURLOPT_HTTPHEADER     => $headers,
     ]);
 
     $resp     = curl_exec($ch);
