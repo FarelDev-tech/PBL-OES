@@ -1,6 +1,4 @@
 <?php
-// Konfigurasi Database Cloud / Docker (Render + Supabase / Neon PostgreSQL)
-// Otomatis disalin menjadi config/database.php saat build Docker.
 date_default_timezone_set('Asia/Jakarta');
 
 $appEnv      = strtolower((string) (getenv('APP_ENV') ?: 'production'));
@@ -46,7 +44,6 @@ try {
         PDO::ATTR_EMULATE_PREPARES   => false,
     ]);
 
-    // Pastikan zona waktu PostgreSQL selalu WIB agar CURRENT_DATE & timestamp presensi akurat
     $pdo->exec("SET TIME ZONE 'Asia/Jakarta'");
 } catch (PDOException $e) {
     error_log('[OES DB ERROR] ' . $e->getMessage());

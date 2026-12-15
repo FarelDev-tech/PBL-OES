@@ -1,10 +1,4 @@
 <?php
-// ============================================================
-// Dual-Mode Media Storage Adapter (Lokal ↔ Supabase Storage)
-// - Di laptop lokal (env SUPABASE_URL kosong): simpan & baca dari public/uploads/
-// - Di Render (env SUPABASE_URL & SUPABASE_SERVICE_KEY terisi):
-//   unggah permanen ke Supabase Storage bucket agar tidak hilang saat redeploy.
-// ============================================================
 
 function isSupabaseStorageAktif(): bool
 {
@@ -40,10 +34,6 @@ function getMimeDariEkstensi(string $filename): string
     return $map[$ext] ?? 'application/octet-stream';
 }
 
-/**
- * Mengunggah file yang sudah ada di path lokal sementara/permanen ke Supabase Storage.
- * Mengembalikan URL publik jika sukses, atau null jika gagal.
- */
 function unggahKeSupabaseStorage(string $localFilePath, string $folder, string $filename, ?string $mimeType = null): ?string
 {
     if (!isSupabaseStorageAktif() || !is_file($localFilePath) || !function_exists('curl_init')) {
@@ -94,11 +84,6 @@ function unggahKeSupabaseStorage(string $localFilePath, string $folder, string $
     return $baseUrl . '/storage/v1/object/public/' . rawurlencode($bucket) . '/' . $objectPath;
 }
 
-/**
- * Menyelesaikan penyimpanan file yang sudah ditulis ke disk lokal ($fullLocalPath):
- * - Jika Supabase Storage aktif: unggah ke cloud, hapus salinan lokal sementara, kembalikan URL publik.
- * - Jika mode lokal: pertahankan file lokal dan kembalikan $filename saja.
- */
 function finalisasiSimpanMedia(string $fullLocalPath, string $folder, string $filename, ?string $mimeType = null): ?string
 {
     if (!isSupabaseStorageAktif()) {
@@ -114,10 +99,6 @@ function finalisasiSimpanMedia(string $fullLocalPath, string $folder, string $fi
     return $publicUrl;
 }
 
-/**
- * Menghasilkan URL siap pakai untuk tag <img src> atau <a href> dari nilai yang tersimpan di DB.
- * Mendukung nama file lokal lama maupun URL penuh Supabase Storage (https://...).
- */
 function urlMediaUpload(?string $storedValue, string $folder, string $basePath = '../'): string
 {
     $val = trim((string) ($storedValue ?? ''));
