@@ -74,16 +74,6 @@ if (isset($pdo) && in_array($currentRole, ['koordinator', 'admin', 'super_admin'
         <li style="margin-top: 14px;">
             <div class="sidebar-section-label">KELOLA (KOORDINATOR)</div>
         </li>
-        <?php if (!empty($activeProker)): ?>
-        <li>
-            <a href="<?php echo e($basePath); ?>presensi/kelola.php?proker_id=<?php echo (int) $activeProker['id_proker']; ?>" class="sidebar-link <?php echo $activeMenu === 'kelola_presensi' ? 'active' : ''; ?>">
-                <span class="sidebar-link-left">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    <span>Kelola Presensi</span>
-                </span>
-            </a>
-        </li>
-        <?php endif; ?>
         <li>
             <a href="<?php echo e($basePath); ?>presensi/validasi.php" class="sidebar-link <?php echo $activeMenu === 'validasi' ? 'active' : ''; ?>">
                 <span class="sidebar-link-left">

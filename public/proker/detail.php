@@ -148,7 +148,7 @@ include __DIR__ . '/../../includes/header.php';
                             <th>Bobot Poin</th>
                             <th>Hadir Disetujui</th>
                             <?php if (!$isProkerReadOnly && ($isAdmin || $isKoorProker)): ?>
-                            <th style="text-align: right;">Aksi</th>
+                            <th style="text-align: center;">Aksi</th>
                             <?php endif; ?>
                         </tr>
                     </thead>
@@ -184,14 +184,25 @@ include __DIR__ . '/../../includes/header.php';
                                 </td>
                                 <?php if (!$isProkerReadOnly && ($isAdmin || $isKoorProker)): ?>
                                 <?php
-                                $canKelolaKeg = $isAdmin || ($isKoorProker && (empty($keg['id_divisi']) || (int) ($keg['id_divisi'] ?? 0) === $idDivisiKoor));
-                                $kegBerakhir  = ($keg['status_detail'] !== 'Belum Dilengkapi' && isKegiatanBerakhir($keg));
+                                $canKelolaKeg    = $isAdmin || ($isKoorProker && (empty($keg['id_divisi']) || (int) ($keg['id_divisi'] ?? 0) === $idDivisiKoor));
+                                $kegBerakhir     = ($keg['status_detail'] !== 'Belum Dilengkapi' && isKegiatanBerakhir($keg));
+                                $bisaValidasiKeg = $canKelolaKeg && ($keg['status_detail'] !== 'Belum Dilengkapi');
+                                $urlValKeg       = '../presensi/validasi.php?proker_id=' . $idProker . '&kegiatan_id=' . (int) $keg['id_kegiatan'];
                                 ?>
-                                <td style="text-align: right;">
+                                <td style="text-align: center;">
                                     <?php if ($kegBerakhir): ?>
-                                        <span class="oes-badge badge-neutral" title="Tanggal/waktu kegiatan telah berakhir">Terkunci</span>
+                                        <?php if ($bisaValidasiKeg): ?>
+                                            <div class="table-actions" style="justify-content: center;">
+                                                <a href="<?php echo e($urlValKeg); ?>" class="btn btn-primary btn-sm">Validasi</a>
+                                            </div>
+                                        <?php else: ?>
+                                            <span style="color: var(--oes-neutral-400); font-size: 12px;">-</span>
+                                        <?php endif; ?>
                                     <?php elseif ($canKelolaKeg): ?>
-                                        <div style="display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end;">
+                                        <div class="table-actions" style="justify-content: center;">
+                                            <?php if ($bisaValidasiKeg): ?>
+                                                <a href="<?php echo e($urlValKeg); ?>" class="btn btn-primary btn-sm">Validasi</a>
+                                            <?php endif; ?>
                                             <button type="button" class="btn <?php echo ($keg['status_detail'] === 'Belum Dilengkapi') ? 'btn-primary' : 'btn-outline'; ?> btn-sm"
                                                     onclick='bukaModalAturPelaksanaan(<?php echo json_encode([
                                                         "id_kegiatan"      => (int) $keg["id_kegiatan"],
@@ -297,7 +308,7 @@ include __DIR__ . '/../../includes/header.php';
                             <th>Bobot Poin</th>
                             <th>Status</th>
                             <?php if (!$isProkerReadOnly && ($isAdmin || $koorJob)): ?>
-                            <th style="text-align: right;">Aksi</th>
+                            <th style="text-align: center;">Aksi</th>
                             <?php endif; ?>
                         </tr>
                     </thead>
@@ -344,20 +355,39 @@ include __DIR__ . '/../../includes/header.php';
                                 <td class="jd-cell-poin" data-label="Bobot Poin">+<?php echo (int) $job['bobot_poin']; ?> poin</td>
                                 <td data-label="Status"><?php echo renderBadge($job['status_kanban']); ?></td>
                                 <?php if (!$isProkerReadOnly && ($isAdmin || $koorJob)): ?>
-                                <?php $jobTerkunci = isJobdeskTerkunci($job, $proker); ?>
-                                <td class="jd-cell-actions">
+                                <?php
+                                $jobTerkunci     = isJobdeskTerkunci($job, $proker);
+                                $canKelolaJob    = $isAdmin || ($koorJob && (int) ($job['id_divisi'] ?? 0) === $idDivisiKoor);
+                                $bisaValidasiJob = $canKelolaJob && in_array($job['status_kanban'], ['Review', 'Done'], true);
+                                $urlValJob       = '../jobdesk/validasi.php?proker_id=' . $idProker . ($isAdmin && !empty($job['id_divisi']) ? '&div=' . (int) $job['id_divisi'] : '');
+                                ?>
+                                <td class="jd-cell-actions" style="text-align: center;">
                                     <?php if ($closed || $jobTerkunci): ?>
-                                        <span class="oes-badge badge-neutral" title="<?php echo e(alasanJobdeskTerkunci($job, $proker)); ?>">Terkunci</span>
+                                        <?php if ($bisaValidasiJob): ?>
+                                            <div class="table-actions" style="justify-content: center;">
+                                                <a href="<?php echo e($urlValJob); ?>" class="btn btn-primary btn-sm">Validasi</a>
+                                            </div>
+                                        <?php else: ?>
+                                            <span style="color: var(--oes-neutral-400); font-size: 12px;">-</span>
+                                        <?php endif; ?>
                                     <?php elseif ($isAdmin): ?>
-                                        <div class="table-actions" style="justify-content: flex-end;">
+                                        <div class="table-actions" style="justify-content: center;">
+                                            <?php if ($bisaValidasiJob): ?>
+                                                <a href="<?php echo e($urlValJob); ?>" class="btn btn-primary btn-sm">Validasi</a>
+                                            <?php endif; ?>
                                             <button type="button" class="btn btn-outline btn-sm" onclick='bukaModalJobdesk(<?php echo $jsonJob; ?>)'>Edit</button>
                                             <button type="button" class="btn btn-danger-outline btn-sm"
                                                     onclick="konfirmasiHapusJobdesk(<?php echo (int) $job['id_jobdesk']; ?>, <?php echo htmlspecialchars(json_encode($job['judul']), ENT_QUOTES, 'UTF-8'); ?>)">
                                                 Hapus
                                             </button>
                                         </div>
-                                    <?php elseif ((int) ($job['id_divisi'] ?? 0) === $idDivisiKoor): ?>
-                                        <button type="button" class="btn btn-outline btn-sm" onclick='bukaModalJobdesk(<?php echo $jsonJob; ?>)'>Edit</button>
+                                    <?php elseif ($canKelolaJob): ?>
+                                        <div class="table-actions" style="justify-content: center;">
+                                            <?php if ($bisaValidasiJob): ?>
+                                                <a href="<?php echo e($urlValJob); ?>" class="btn btn-primary btn-sm">Validasi</a>
+                                            <?php endif; ?>
+                                            <button type="button" class="btn btn-outline btn-sm" onclick='bukaModalJobdesk(<?php echo $jsonJob; ?>)'>Edit</button>
+                                        </div>
                                     <?php else: ?>
                                         <span style="color: var(--oes-neutral-400); font-size: 12px;">-</span>
                                     <?php endif; ?>
