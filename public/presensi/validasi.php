@@ -417,7 +417,7 @@ include __DIR__ . '/../../includes/header.php';
                 "poin"              => (int) $pr["bobot_poin"],
                 "status"            => $pr["status_validasi"],
                 "catatan_penolakan" => $pr["catatan_penolakan"] ?? "",
-                "foto"              => $basePath . "uploads/presensi/" . $pr["foto_selfie"],
+                "foto"              => urlMediaUpload($pr["foto_selfie"], "presensi", $basePath),
             ], JSON_HEX_APOS | JSON_HEX_QUOT),
         ];
     }

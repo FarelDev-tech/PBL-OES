@@ -218,9 +218,15 @@ function prosesLampiranProgress(int $idJobdesk, int $userId, string $backUrl): a
                 kembaliErrorForm($idJobdesk, 'files', "Gagal menyimpan file \"$namaAsli\" ke server.", $backUrl);
             }
 
+            $storedFile = finalisasiSimpanMedia($uploadDir . $namaSimpan, 'jobdesk', $namaSimpan);
+            if ($storedFile === null) {
+                @unlink($uploadDir . $namaSimpan);
+                kembaliErrorForm($idJobdesk, 'files', "Gagal mengunggah file \"$namaAsli\" ke penyimpanan cloud.", $backUrl);
+            }
+
             $files[] = [
                 'nama_asli' => $namaTampil,
-                'file'      => $namaSimpan,
+                'file'      => $storedFile,
                 'is_image'  => in_array($ext, ['jpg', 'jpeg', 'jfif', 'png', 'webp', 'gif'], true),
             ];
         }

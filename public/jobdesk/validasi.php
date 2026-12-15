@@ -251,7 +251,7 @@ include __DIR__ . '/../../includes/header.php';
                 'files'            => array_map(function ($f) use ($basePath) {
                     return [
                         'nama_asli' => $f['nama_asli'] ?? 'Lampiran',
-                        'url'       => $basePath . 'uploads/jobdesk/' . ($f['file'] ?? ''),
+                        'url'       => urlMediaUpload($f['file'] ?? '', 'jobdesk', $basePath),
                         'is_image'  => !empty($f['is_image']),
                     ];
                 }, $l['files'] ?? []),

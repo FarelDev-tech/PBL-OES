@@ -103,7 +103,15 @@ try {
             exit;
         }
 
-        $presensiModel->simpanSelfie($idKegiatan, $currentUserId, $namaFile);
+        $storedFoto = finalisasiSimpanMedia($fullPath, 'presensi', $namaFile);
+        if ($storedFoto === null) {
+            @unlink($fullPath);
+            setFlash('error', 'Gagal mengunggah foto selfie ke penyimpanan cloud. Silakan coba lagi.');
+            header('Location: index.php?proker_id=' . $prokerId);
+            exit;
+        }
+
+        $presensiModel->simpanSelfie($idKegiatan, $currentUserId, $storedFoto);
 
         setFlash('success', 'Presensi selfie berhasil dikirim dan sedang menunggu validasi.');
         header('Location: index.php?proker_id=' . $prokerId);

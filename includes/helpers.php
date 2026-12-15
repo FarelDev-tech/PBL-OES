@@ -423,3 +423,5 @@ function konversiBinaryKeWebp(string $binaryData, string $destPath, int $maxDim 
     unset($src);
     return $ok;
 }
+
+require_once __DIR__ . '/storage.php';

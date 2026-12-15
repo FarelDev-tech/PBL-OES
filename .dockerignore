@@ -1,0 +1,10 @@
+.git
+.gitignore
+node_modules
+config/database.php
+.env
+public/uploads/presensi/*
+!public/uploads/presensi/.gitkeep
+public/uploads/jobdesk/*
+!public/uploads/jobdesk/.gitkeep
+*.md

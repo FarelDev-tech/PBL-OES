@@ -155,7 +155,7 @@ include __DIR__ . '/../../includes/header.php';
                                     onclick='lihatBuktiSelfie(<?php echo json_encode([
                                         "judul" => $k["nama_kegiatan"],
                                         "waktu" => formatTanggal($k["waktu_presensi"], true) . " • " . formatJam($k["waktu_presensi"]),
-                                        "foto"  => $basePath . "uploads/presensi/" . $k["foto_selfie"],
+                                        "foto"  => urlMediaUpload($k["foto_selfie"], "presensi", $basePath),
                                     ], JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'>
                                 Lihat Bukti Selfie
                             </button>
@@ -169,7 +169,7 @@ include __DIR__ . '/../../includes/header.php';
                                     onclick='lihatBuktiSelfie(<?php echo json_encode([
                                         "judul" => $k["nama_kegiatan"],
                                         "waktu" => formatTanggal($k["waktu_presensi"], true) . " • " . formatJam($k["waktu_presensi"]),
-                                        "foto"  => $basePath . "uploads/presensi/" . $k["foto_selfie"],
+                                        "foto"  => urlMediaUpload($k["foto_selfie"], "presensi", $basePath),
                                     ], JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'>
                                 Lihat Selfie
                             </button>
